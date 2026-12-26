@@ -98,8 +98,6 @@ jobs:
           fi
           echo "PLUGIN_VERSION=$version" >> "$GITHUB_ENV"
           echo "packaging version: $version"
-          # 单插件包固定用**插件自身版本** 1.0.0（各插件 csproj 的 <Version>），与插件仓合集包版本解耦。
-          echo "PLUGIN_ASSEMBLY_VERSION=1.0.0" >> "$GITHUB_ENV"
 
       # 三方件原生库：从三方件仓（hebin123456/ForkPlus-Plugins-Third_Party）的**最新 Release**
       # 按 index.json 校验 sha256 后取本 RID 的交付件，解出运行期库到 third_party/<component>/<rid>/，
@@ -108,6 +106,10 @@ jobs:
       - name: Fetch third-party native libraries
         shell: bash
         run: bash .github/scripts/fetch-third-party.sh ${{ matrix.rid }}
+
+      - name: Test plugin metadata and archive comparisons
+        if: matrix.rid == 'linux-x64'
+        run: dotnet test tests/ForkPlus.Plugins.Tests -c Release --nologo
 
       # 逐个插件工程按 RID 构建（插件工程位于 plugins/<AssemblyName>/，见根 README「插件开发规范」）。
       # -p:PlatformTarget 必须按 RID 传：内置的 Image / Hex 插件工程固定 <PlatformTarget>x64</PlatformTarget>，
@@ -132,7 +134,7 @@ jobs:
       # plugin.json、插件主 DLL、私有依赖（托管 / 原生）与许可声明）；宿主共享程序集（契约 / Ui /
       # Avalonia / SkiaSharp / NLog…）由脚本排除。产出两类包，包内顶层结构一致（plugins/<AssemblyName>/...）：
       #   合集包   ForkPlus-Plugins-${PLUGIN_VERSION}-<平台>.zip              （含全部插件）
-      #   单插件包 ForkPlus-Plugins-<Short>-${PLUGIN_ASSEMBLY_VERSION}-<平台>.zip（每插件一个）
+      #   单插件包 ForkPlus-Plugins-<Short>-<plugin.json 版本>-<平台>.zip（每插件一个）
       #   <Short> = AssemblyName 去掉前缀 ForkPlus.Plugins.（如 ForkPlus.Plugins.Pdf → Pdf）。
       - name: Package
         shell: bash
@@ -162,12 +164,14 @@ jobs:
           command -v python3 >/dev/null 2>&1 || py=python
           # ↓ heredoc 正文与结束符按本块的基础缩进书写（YAML 会剥掉该缩进，渲染出来即第 0 列）；
           #   再多缩进或顶格写都会让 heredoc 不结束 / YAML 解析失败。
-          "$py" - "${{ matrix.name }}" "$PLUGIN_VERSION" "$PLUGIN_ASSEMBLY_VERSION" <<'PY'
+          "$py" - "${{ matrix.name }}" "$PLUGIN_VERSION" <<'PY'
+          import json
           import os
+          import re
           import sys
           import zipfile
 
-          platform, plugin_version, assembly_version = sys.argv[1], sys.argv[2], sys.argv[3]
+          platform, plugin_version = sys.argv[1:]
 
 
           def add_tree(zf, base, arcroot):
@@ -192,6 +196,11 @@ jobs:
               sub = os.path.join(plugins_root, assembly)
               if not os.path.isdir(sub):
                   continue
+              with open(os.path.join(sub, "plugin.json"), encoding="utf-8-sig") as fp:
+                  manifest = json.load(fp)
+              assembly_version = manifest["version"]
+              if manifest["assembly"] != assembly or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", assembly_version):
+                  raise ValueError("Invalid plugin metadata for " + assembly)
               short = assembly[len(prefix):] if assembly.startswith(prefix) else assembly
               out = "ForkPlus-Plugins-%s-%s-%s.zip" % (short, assembly_version, platform)
               with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
