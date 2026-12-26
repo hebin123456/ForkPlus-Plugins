@@ -757,12 +757,13 @@ namespace ForkPlus.Plugins.Audio
 			}
 			_status.Text = AudioStrings.T("Analyzing…");
 			CancellationTokenSource cts = new CancellationTokenSource();
+			CancellationToken renderToken = cts.Token;
 			_cts = cts;
 			int generation = _renderGeneration;
 			ViewMode mode = _mode;
 			DiffViewContext context = _context;
 			IDiffViewHost host = _host;
-			Task.Run(() => RenderAsync(context, host, mode, cts.Token, generation));
+			Task.Run(() => RenderAsync(context, host, mode, renderToken, generation), renderToken);
 		}
 
 		private async Task RenderAsync(DiffViewContext context, IDiffViewHost host, ViewMode mode, CancellationToken token, int generation)
@@ -861,27 +862,8 @@ namespace ForkPlus.Plugins.Audio
 				result.Bytes = cached.ToArray();
 				return result;
 			}
-			TaskCompletionSource<byte[]> tcs = new TaskCompletionSource<byte[]>();
-			IDisposable subscription = null;
-			CancellationTokenRegistration registration = token.Register(delegate
-			{
-				subscription?.Dispose();
-				tcs.TrySetCanceled();
-			});
-			try
-			{
-				subscription = host.RunLfsSmudge(side.Lfs, null, delegate(LfsSmudgeResult smudge)
-				{
-					tcs.TrySetResult(smudge != null && smudge.Succeeded && smudge.Data != null ? smudge.Data.ToArray() : null);
-				});
-				result.Bytes = await tcs.Task.ConfigureAwait(false);
-				return result;
-			}
-			finally
-			{
-				registration.Dispose();
-				subscription?.Dispose();
-			}
+			result.Bytes = (await PluginLfsReader.ReadAsync(host, side.Lfs, token).ConfigureAwait(false)).Bytes;
+			return result;
 		}
 
 		/// <summary>后台分析一侧：探测元数据（含封面）；波形 / 频谱模式再做对应分析并渲染成裸 BGRA。</summary>

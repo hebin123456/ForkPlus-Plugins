@@ -287,6 +287,7 @@ namespace ForkPlus.Plugins.MlModel
 			}
 
 			CancellationTokenSource cts = new CancellationTokenSource();
+			CancellationToken renderToken = cts.Token;
 			_cts = cts;
 			int generation = ++_generation;
 			DiffSideContent src = context.Src;
@@ -304,9 +305,9 @@ namespace ForkPlus.Plugins.MlModel
 				string dstParseError = null;
 				try
 				{
-					byte[] leftBytes = ReadBytes(src, hexSrc, cts.Token);
-					byte[] rightBytes = ReadBytes(dst, hexDst, cts.Token);
-					cts.Token.ThrowIfCancellationRequested();
+					byte[] leftBytes = ReadBytes(src, hexSrc, renderToken);
+					byte[] rightBytes = ReadBytes(dst, hexDst, renderToken);
+					renderToken.ThrowIfCancellationRequested();
 					if (src != null)
 					{
 						left = MlModelParser.Parse(leftBytes, srcFormat, out srcParseError);
@@ -315,7 +316,7 @@ namespace ForkPlus.Plugins.MlModel
 					{
 						right = MlModelParser.Parse(rightBytes, dstFormat, out dstParseError);
 					}
-					if (cts.Token.IsCancellationRequested)
+					if (renderToken.IsCancellationRequested)
 					{
 						return;
 					}
@@ -351,7 +352,7 @@ namespace ForkPlus.Plugins.MlModel
 						UpdateStatus();
 					});
 				}
-			}, cts.Token);
+			}, renderToken);
 		}
 
 		private void CancelRender()

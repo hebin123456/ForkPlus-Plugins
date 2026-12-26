@@ -280,12 +280,13 @@ namespace ForkPlus.Plugins.Archive
 			}
 			_status.Text = ArchiveStrings.T("Reading archive…");
 			CancellationTokenSource cts = new CancellationTokenSource();
+			CancellationToken renderToken = cts.Token;
 			_cts = cts;
 			int generation = _renderGeneration;
 			string password = _password;
 			DiffViewContext context = _context;
 			IDiffViewHost host = _host;
-			Task.Run(() => ReadAsync(context, host, password, cts.Token, generation));
+			Task.Run(() => ReadAsync(context, host, password, renderToken, generation), renderToken);
 		}
 
 		private async Task ReadAsync(DiffViewContext context, IDiffViewHost host, string password, CancellationToken token, int generation)
@@ -300,8 +301,8 @@ namespace ForkPlus.Plugins.Archive
 				}
 				ReportMissing(generation, context, srcBytes, dstBytes);
 
-				ArchiveModel srcModel = srcBytes == null ? null : ArchiveContentExtractor.Extract(context?.Src?.Path, srcBytes, password);
-				ArchiveModel dstModel = dstBytes == null ? null : ArchiveContentExtractor.Extract(context?.Dst?.Path, dstBytes, password);
+				ArchiveModel srcModel = srcBytes == null ? null : ArchiveContentExtractor.Extract(context?.Src?.Path, srcBytes, password, token);
+				ArchiveModel dstModel = dstBytes == null ? null : ArchiveContentExtractor.Extract(context?.Dst?.Path, dstBytes, password, token);
 				if (token.IsCancellationRequested)
 				{
 					return;
@@ -373,33 +374,7 @@ namespace ForkPlus.Plugins.Archive
 				return cached.ToArray();
 			}
 			// 缓存未命中：启动 LFS smudge，宿主在 UI 线程回调，用 TCS 桥回后台线程。
-			TaskCompletionSource<byte[]> tcs = new TaskCompletionSource<byte[]>();
-			IDisposable subscription = null;
-			CancellationTokenRegistration registration = token.Register(delegate
-			{
-				subscription?.Dispose();
-				tcs.TrySetCanceled();
-			});
-			try
-			{
-				subscription = host.RunLfsSmudge(side.Lfs, null, delegate(LfsSmudgeResult result)
-				{
-					if (result != null && result.Succeeded && result.Data != null)
-					{
-						tcs.TrySetResult(result.Data.ToArray());
-					}
-					else
-					{
-						tcs.TrySetResult(null);
-					}
-				});
-				return await tcs.Task.ConfigureAwait(false);
-			}
-			finally
-			{
-				registration.Dispose();
-				subscription?.Dispose();
-			}
+			return (await PluginLfsReader.ReadAsync(host, side.Lfs, token).ConfigureAwait(false)).Bytes;
 		}
 
 		// ---- 条目树 → 控件 ----

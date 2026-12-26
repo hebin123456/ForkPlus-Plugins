@@ -438,12 +438,13 @@ namespace ForkPlus.Plugins.Certificate
 			}
 			_status.Text = CertificateStrings.T("Parsing certificate…");
 			CancellationTokenSource cts = new CancellationTokenSource();
+			CancellationToken renderToken = cts.Token;
 			_cts = cts;
 			int generation = _renderGeneration;
 			string password = _password;
 			DiffViewContext context = _context;
 			IDiffViewHost host = _host;
-			Task.Run(() => ReadAsync(context, host, password, cts.Token, generation));
+			Task.Run(() => ReadAsync(context, host, password, renderToken, generation), renderToken);
 		}
 
 		private async Task ReadAsync(DiffViewContext context, IDiffViewHost host, string password, CancellationToken token, int generation)
@@ -518,33 +519,7 @@ namespace ForkPlus.Plugins.Certificate
 				return cached.ToArray();
 			}
 			// 缓存未命中：启动 LFS smudge，宿主在 UI 线程回调，用 TCS 桥回后台线程。
-			TaskCompletionSource<byte[]> tcs = new TaskCompletionSource<byte[]>();
-			IDisposable subscription = null;
-			CancellationTokenRegistration registration = token.Register(delegate
-			{
-				subscription?.Dispose();
-				tcs.TrySetCanceled();
-			});
-			try
-			{
-				subscription = host.RunLfsSmudge(side.Lfs, null, delegate(LfsSmudgeResult result)
-				{
-					if (result != null && result.Succeeded && result.Data != null)
-					{
-						tcs.TrySetResult(result.Data.ToArray());
-					}
-					else
-					{
-						tcs.TrySetResult(null);
-					}
-				});
-				return await tcs.Task.ConfigureAwait(false);
-			}
-			finally
-			{
-				registration.Dispose();
-				subscription?.Dispose();
-			}
+			return (await PluginLfsReader.ReadAsync(host, side.Lfs, token).ConfigureAwait(false)).Bytes;
 		}
 
 		/// <summary>把两侧解析结果投递到 UI 线程，缓存后构建两栏内容。</summary>

@@ -14,6 +14,8 @@
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../PluginLfsReader.cs" Link="PluginLfsReader.cs" />
+    <InternalsVisibleTo Include="ForkPlus.Plugins.Tests" />
     <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
 
     <!-- SharpCompress：MIT 许可，纯托管的压缩库。选它是因为一套 API 覆盖主流格式：

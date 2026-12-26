@@ -350,6 +350,7 @@ namespace ForkPlus.Plugins.Chm
 			}
 
 			CancellationTokenSource cts = new CancellationTokenSource();
+			CancellationToken renderToken = cts.Token;
 			_cts = cts;
 			int generation = ++_generation;
 			DiffSideContent src = context.Src;
@@ -365,9 +366,9 @@ namespace ForkPlus.Plugins.Chm
 				string dstParseError = null;
 				try
 				{
-					(byte[] leftBytes, string srcLfsError) = await ResolveSideAsync(src, hexSrc, cts.Token).ConfigureAwait(false);
-					(byte[] rightBytes, string dstLfsError) = await ResolveSideAsync(dst, hexDst, cts.Token).ConfigureAwait(false);
-					cts.Token.ThrowIfCancellationRequested();
+					(byte[] leftBytes, string srcLfsError) = await ResolveSideAsync(src, hexSrc, renderToken).ConfigureAwait(false);
+					(byte[] rightBytes, string dstLfsError) = await ResolveSideAsync(dst, hexDst, renderToken).ConfigureAwait(false);
+					renderToken.ThrowIfCancellationRequested();
 					if (leftBytes != null)
 					{
 						left = ChmParser.Parse(leftBytes, out srcParseError);
@@ -376,7 +377,7 @@ namespace ForkPlus.Plugins.Chm
 					{
 						right = ChmParser.Parse(rightBytes, out dstParseError);
 					}
-					if (cts.Token.IsCancellationRequested)
+					if (renderToken.IsCancellationRequested)
 					{
 						return;
 					}
@@ -428,7 +429,7 @@ namespace ForkPlus.Plugins.Chm
 						UpdateStatus();
 					});
 				}
-			}, cts.Token);
+			}, renderToken);
 		}
 
 		private void CancelRender()
@@ -496,32 +497,10 @@ namespace ForkPlus.Plugins.Chm
 				return (cached.ToArray(), null);
 			}
 			// 缓存未命中：启动 LFS smudge，宿主在 UI 线程回调，用 TCS 桥回后台线程。
-			TaskCompletionSource<LfsSmudgeResult> tcs = new TaskCompletionSource<LfsSmudgeResult>();
-			IDisposable subscription = null;
-			CancellationTokenRegistration registration = token.Register(delegate
-			{
-				subscription?.Dispose();
-				tcs.TrySetCanceled();
-			});
-			try
-			{
-				subscription = _host.RunLfsSmudge(side.Lfs, null, delegate(LfsSmudgeResult result)
-				{
-					tcs.TrySetResult(result);
-				});
-				LfsSmudgeResult smudge = await tcs.Task.ConfigureAwait(false);
-				if (smudge != null && smudge.Succeeded && smudge.Data != null && smudge.Data.Length > 0)
-				{
-					return (smudge.Data.ToArray(), null);
-				}
-				PluginLog.Warn("Chm: LFS smudge failed for '" + side.Path + "': " + (smudge?.Error ?? "unknown"));
-				return (null, smudge?.Error ?? "LFS smudge failed");
-			}
-			finally
-			{
-				registration.Dispose();
-				subscription?.Dispose();
-			}
+			var (bytes, error) = await PluginLfsReader.ReadAsync(_host, side.Lfs, token).ConfigureAwait(false);
+			if (bytes?.Length > 0) return (bytes, null);
+			PluginLog.Warn("Chm: LFS smudge failed for '" + side.Path + "': " + (error ?? "unknown"));
+			return (null, error ?? "LFS smudge failed");
 		}
 
 		// ---- 标题 / 状态 ----

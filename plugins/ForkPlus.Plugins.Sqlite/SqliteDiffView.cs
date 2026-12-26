@@ -288,6 +288,7 @@ namespace ForkPlus.Plugins.Sqlite
 			}
 
 			CancellationTokenSource cts = new CancellationTokenSource();
+			CancellationToken renderToken = cts.Token;
 			_cts = cts;
 			int generation = ++_generation;
 			DiffSideContent src = context.Src;
@@ -303,9 +304,9 @@ namespace ForkPlus.Plugins.Sqlite
 				string dstParseError = null;
 				try
 				{
-					byte[] leftBytes = ReadBytes(src, hexSrc, cts.Token);
-					byte[] rightBytes = ReadBytes(dst, hexDst, cts.Token);
-					cts.Token.ThrowIfCancellationRequested();
+					byte[] leftBytes = ReadBytes(src, hexSrc, renderToken);
+					byte[] rightBytes = ReadBytes(dst, hexDst, renderToken);
+					renderToken.ThrowIfCancellationRequested();
 					// readData: true —— 一次解析同时产出表结构与数据两口径，模式切换无需重解析。
 					if (leftBytes != null)
 					{
@@ -315,7 +316,7 @@ namespace ForkPlus.Plugins.Sqlite
 					{
 						right = SqliteParser.Parse(rightBytes, true, out dstParseError);
 					}
-					if (cts.Token.IsCancellationRequested)
+					if (renderToken.IsCancellationRequested)
 					{
 						return;
 					}
@@ -353,7 +354,7 @@ namespace ForkPlus.Plugins.Sqlite
 						UpdateStatus();
 					});
 				}
-			}, cts.Token);
+			}, renderToken);
 		}
 
 		private void CancelRender()

@@ -10,6 +10,7 @@
     <Version>1.0.0</Version>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../PluginLfsReader.cs" Link="PluginLfsReader.cs" />
     <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
 
     <!-- SkiaSharp：宿主共享程序集（与 Avalonia / HarfBuzzSharp 同列，见

@@ -989,13 +989,14 @@ namespace ForkPlus.Plugins.Video
 			// CI 截图定位用：模式切换后日志里出现 VideoDiffView mode=<Mode>，脚本据此确认已切到目标模式。
 			PluginLog.Info($"VideoDiffView mode={_mode}");
 			CancellationTokenSource cts = new CancellationTokenSource();
+			CancellationToken renderToken = cts.Token;
 			_cts = cts;
 			int generation = _renderGeneration;
 			ViewMode mode = _mode;
 			double position = _position;
 			DiffViewContext context = _context;
 			IDiffViewHost host = _host;
-			Task.Run(() => RenderAsync(context, host, mode, position, cts.Token, generation));
+			Task.Run(() => RenderAsync(context, host, mode, position, renderToken, generation), renderToken);
 		}
 
 		private async Task RenderAsync(DiffViewContext context, IDiffViewHost host, ViewMode mode, double position, CancellationToken token, int generation)
@@ -1101,27 +1102,8 @@ namespace ForkPlus.Plugins.Video
 				result.Bytes = cached.ToArray();
 				return result;
 			}
-			TaskCompletionSource<byte[]> tcs = new TaskCompletionSource<byte[]>();
-			IDisposable subscription = null;
-			CancellationTokenRegistration registration = token.Register(delegate
-			{
-				subscription?.Dispose();
-				tcs.TrySetCanceled();
-			});
-			try
-			{
-				subscription = host.RunLfsSmudge(side.Lfs, null, delegate(LfsSmudgeResult smudge)
-				{
-					tcs.TrySetResult(smudge != null && smudge.Succeeded && smudge.Data != null ? smudge.Data.ToArray() : null);
-				});
-				result.Bytes = await tcs.Task.ConfigureAwait(false);
-				return result;
-			}
-			finally
-			{
-				registration.Dispose();
-				subscription?.Dispose();
-			}
+			result.Bytes = (await PluginLfsReader.ReadAsync(host, side.Lfs, token).ConfigureAwait(false)).Bytes;
+			return result;
 		}
 
 		/// <summary>后台分析一侧：探测元数据；帧条 / 单帧对比模式再按需取帧。</summary>

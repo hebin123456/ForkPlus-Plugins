@@ -497,7 +497,7 @@ CreateView → SetContent →（SetMode / Activate / Deactivate / ApplyLocalizat
 - `install-plugin-artifacts.sh` 按 `<AssemblyName>` 落位子目录并拷入 `plugin.json`；插件目录缺少
   `plugin.json` 会报错退出（须先补齐清单）。宿主共享程序集（契约 / Ui / Avalonia / SkiaSharp…）不随插件分发。
 - 分发两种包（内部结构一致）：合集包 `ForkPlus-Plugins-<插件仓版本>-<平台>.zip`；单插件包
-  `ForkPlus-Plugins-<Short>-1.0.0-<平台>.zip`（`<Short>` = 程序集名去前缀 `ForkPlus.Plugins.`）。
+  `ForkPlus-Plugins-<Short>-<插件版本>-<平台>.zip`（`<Short>` = 程序集名去前缀 `ForkPlus.Plugins.`）。
 
 ---
 
@@ -1388,6 +1388,10 @@ NuGet 里。这类件统一收到**三方件仓** [ForkPlus-Plugins-Third_Party]
 
 ## 构建与打包
 
+在仓库根目录执行 `dotnet test tests/ForkPlus.Plugins.Tests -c Release`。测试加载实际程序集，逐个核对插件标识、运行时版本和 `plugin.json`，并验证压缩包的目录顺序、内容摘要额度和 LFS 请求的取消行为。新插件的 `IPluginMetadata.Version` 应从插件程序集读取，单插件包名按随包的清单版本生成。
+
+如需观察大型压缩包的处理开销，可运行 `dotnet test tests/ForkPlus.Plugins.Tests -c Release --filter FullyQualifiedName~LargeFlatZip --logger "console;verbosity=detailed"`。用例在内存中生成同一目录的 10,000 个文件，输出每轮耗时与当前线程分配的字节数。首次运行包含 JIT 开销，比较时取后三轮的中位数。
+
 ### 本地构建
 
 需要 .NET 10 SDK：
@@ -1435,7 +1439,7 @@ workflow：[.github/workflows/build.yml](.github/workflows/build.yml)
 
   ```
   ForkPlus-Plugins-<插件仓版本>-<平台>.zip      # 合集包：含全部插件（不含示例插件）
-  ForkPlus-Plugins-<Short>-1.0.0-<平台>.zip     # 单插件包：每插件一个（不含示例插件）
+  ForkPlus-Plugins-<Short>-<插件版本>-<平台>.zip     # 单插件包：每插件一个（不含示例插件）
   └── plugins/
       ├── ForkPlus.Plugins.Pdf/
       │   ├── plugin.json

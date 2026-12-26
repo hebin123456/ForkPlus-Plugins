@@ -318,6 +318,7 @@ namespace ForkPlus.Plugins.Psd
 			}
 
 			CancellationTokenSource cts = new CancellationTokenSource();
+			CancellationToken renderToken = cts.Token;
 			_cts = cts;
 			int generation = ++_generation;
 			DiffSideContent src = context.Src;
@@ -335,7 +336,7 @@ namespace ForkPlus.Plugins.Psd
 				{
 					byte[] srcBytes = ReadBytes(src, hexSrc);
 					byte[] dstBytes = ReadBytes(dst, hexDst);
-					cts.Token.ThrowIfCancellationRequested();
+					renderToken.ThrowIfCancellationRequested();
 					if (srcBytes != null)
 					{
 						left = PsdParser.Parse(srcBytes, out srcParseError);
@@ -344,7 +345,7 @@ namespace ForkPlus.Plugins.Psd
 					{
 						right = PsdParser.Parse(dstBytes, out dstParseError);
 					}
-					cts.Token.ThrowIfCancellationRequested();
+					renderToken.ThrowIfCancellationRequested();
 					byte[] srcPng = DecodeThumbnailPng(left?.ThumbnailJfif);
 					byte[] dstPng = DecodeThumbnailPng(right?.ThumbnailJfif);
 					PsdDiffResult headerDiff = PsdDiff.ComputeHeader(left?.Rows, right?.Rows);
@@ -383,7 +384,7 @@ namespace ForkPlus.Plugins.Psd
 						UpdateStatus();
 					});
 				}
-			}, cts.Token);
+			}, renderToken);
 		}
 
 		private void CancelRender()

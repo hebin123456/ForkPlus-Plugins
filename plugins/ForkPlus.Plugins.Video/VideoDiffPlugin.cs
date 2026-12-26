@@ -22,7 +22,7 @@ namespace ForkPlus.Plugins.Video
 		public string DisplayNameKey => "Video Compare";
 
 		/// <summary>插件自身的版本号（与宿主版本解耦）。</summary>
-		public string Version => "0.0.1";
+		public string Version { get; } = typeof(VideoDiffPlugin).Assembly.GetName().Version.ToString(3);
 
 		/// <summary>插件显示名（英文原文，同时作为多语言缺省值）。</summary>
 		public string DisplayName => "Video Compare";

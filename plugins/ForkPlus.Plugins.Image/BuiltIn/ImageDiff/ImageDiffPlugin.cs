@@ -50,7 +50,7 @@ namespace ForkPlus.Plugins.BuiltIn.ImageDiff
 		public string DisplayNameKey => "Image";
 
 		/// <summary>v5.0.3：插件元数据——英文为缺省原文，多语言由 GetDisplayName/GetDescription 提供。</summary>
-		public string Version => "1.0.0";
+		public string Version { get; } = typeof(ImageDiffPlugin).Assembly.GetName().Version.ToString(3);
 
 		public string DisplayName => "Image Diff";
 

@@ -289,6 +289,7 @@ namespace ForkPlus.Plugins.Frontend
 			}
 
 			CancellationTokenSource cts = new CancellationTokenSource();
+			CancellationToken renderToken = cts.Token;
 			_cts = cts;
 			int generation = ++_generation;
 			DiffSideContent src = context.Src;
@@ -305,9 +306,9 @@ namespace ForkPlus.Plugins.Frontend
 				bool changed = false;
 				try
 				{
-					leftText = ReadText(src, hexSrc, cts.Token);
-					rightText = ReadText(dst, hexDst, cts.Token);
-					cts.Token.ThrowIfCancellationRequested();
+					leftText = ReadText(src, hexSrc, renderToken);
+					rightText = ReadText(dst, hexDst, renderToken);
+					renderToken.ThrowIfCancellationRequested();
 					// 「渲染」模式：在后台把两侧源码组装成自包含 HTML（.html/.htm 归一 charset；.vue 运行期编译）。
 					leftHtml = ComposeHtml(leftText, ExtensionOf(src));
 					rightHtml = ComposeHtml(rightText, ExtensionOf(dst));
@@ -344,7 +345,7 @@ namespace ForkPlus.Plugins.Frontend
 						UpdateStatus();
 					});
 				}
-			}, cts.Token);
+			}, renderToken);
 		}
 
 		private void CancelRender()

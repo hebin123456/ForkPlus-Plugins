@@ -224,9 +224,10 @@ namespace ForkPlus.Plugins.Office
 			DiffViewContext context = _context;
 			IDiffViewHost host = _host;
 			CancellationTokenSource cts = new CancellationTokenSource();
+			CancellationToken renderToken = cts.Token;
 			_cts = cts;
 			int generation = _renderGeneration;
-			Task.Run(() => ExtractAsync(context, host, cts.Token, generation));
+			Task.Run(() => ExtractAsync(context, host, renderToken, generation), renderToken);
 		}
 
 		public void SetMode(string modeId)
@@ -370,33 +371,7 @@ namespace ForkPlus.Plugins.Office
 				return cached.ToArray();
 			}
 			// 缓存未命中：启动 LFS smudge，宿主在 UI 线程回调，用 TCS 桥回后台线程。
-			TaskCompletionSource<byte[]> tcs = new TaskCompletionSource<byte[]>();
-			IDisposable subscription = null;
-			CancellationTokenRegistration registration = token.Register(delegate
-			{
-				subscription?.Dispose();
-				tcs.TrySetCanceled();
-			});
-			try
-			{
-				subscription = host.RunLfsSmudge(side.Lfs, null, delegate(LfsSmudgeResult result)
-				{
-					if (result != null && result.Succeeded && result.Data != null)
-					{
-						tcs.TrySetResult(result.Data.ToArray());
-					}
-					else
-					{
-						tcs.TrySetResult(null);
-					}
-				});
-				return await tcs.Task.ConfigureAwait(false);
-			}
-			finally
-			{
-				registration.Dispose();
-				subscription?.Dispose();
-			}
+			return (await PluginLfsReader.ReadAsync(host, side.Lfs, token).ConfigureAwait(false)).Bytes;
 		}
 
 		// ---- 内容块 → 控件 ----

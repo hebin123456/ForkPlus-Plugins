@@ -305,6 +305,7 @@ namespace ForkPlus.Plugins.Subtitle
 			}
 
 			CancellationTokenSource cts = new CancellationTokenSource();
+			CancellationToken renderToken = cts.Token;
 			_cts = cts;
 			int generation = ++_generation;
 			DiffSideContent src = context.Src;
@@ -322,9 +323,9 @@ namespace ForkPlus.Plugins.Subtitle
 				string dstParseError = null;
 				try
 				{
-					string leftText = ReadText(src, hexSrc, cts.Token);
-					string rightText = ReadText(dst, hexDst, cts.Token);
-					cts.Token.ThrowIfCancellationRequested();
+					string leftText = ReadText(src, hexSrc, renderToken);
+					string rightText = ReadText(dst, hexDst, renderToken);
+					renderToken.ThrowIfCancellationRequested();
 					if (src != null)
 					{
 						left = SubtitleParser.Parse(leftText, srcFormat, out srcParseError);
@@ -333,7 +334,7 @@ namespace ForkPlus.Plugins.Subtitle
 					{
 						right = SubtitleParser.Parse(rightText, dstFormat, out dstParseError);
 					}
-					if (cts.Token.IsCancellationRequested)
+					if (renderToken.IsCancellationRequested)
 					{
 						return;
 					}
@@ -369,7 +370,7 @@ namespace ForkPlus.Plugins.Subtitle
 						UpdateStatus();
 					});
 				}
-			}, cts.Token);
+			}, renderToken);
 		}
 
 		private void CancelRender()

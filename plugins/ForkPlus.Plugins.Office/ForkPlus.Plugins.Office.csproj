@@ -15,6 +15,7 @@
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../PluginLfsReader.cs" Link="PluginLfsReader.cs" />
     <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
 
     <!-- Open XML SDK：微软官方、MIT 许可，读写 Word/Excel/PowerPoint 的 OOXML（.docx/.xlsx/.pptx）。

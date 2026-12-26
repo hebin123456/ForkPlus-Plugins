@@ -329,6 +329,7 @@ namespace ForkPlus.Plugins.Markdown
 			}
 
 			CancellationTokenSource cts = new CancellationTokenSource();
+			CancellationToken renderToken = cts.Token;
 			_cts = cts;
 			int generation = ++_generation;
 			DiffSideContent src = context.Src;
@@ -347,9 +348,9 @@ namespace ForkPlus.Plugins.Markdown
 				bool changed = false;
 				try
 				{
-					leftText = ReadText(src, hexSrc, cts.Token);
-					rightText = ReadText(dst, hexDst, cts.Token);
-					cts.Token.ThrowIfCancellationRequested();
+					leftText = ReadText(src, hexSrc, renderToken);
+					rightText = ReadText(dst, hexDst, renderToken);
+					renderToken.ThrowIfCancellationRequested();
 					// 一份解析两用：渲染 HTML（「渲染」模式）与标题大纲（「大纲」模式）共用同一 Markdig 管线。
 					leftHtml = MarkdownHtmlComposer.Compose(leftText);
 					rightHtml = MarkdownHtmlComposer.Compose(rightText);
@@ -392,7 +393,7 @@ namespace ForkPlus.Plugins.Markdown
 						UpdateStatus();
 					});
 				}
-			}, cts.Token);
+			}, renderToken);
 		}
 
 		private void CancelRender()

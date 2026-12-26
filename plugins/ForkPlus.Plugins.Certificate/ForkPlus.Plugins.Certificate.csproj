@@ -15,6 +15,7 @@
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../PluginLfsReader.cs" Link="PluginLfsReader.cs" />
     <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
 
     <!-- System.Security.Cryptography.Pkcs：解析 PKCS#7（.p7b / .p7c）证书袋所需的 SignedCms。

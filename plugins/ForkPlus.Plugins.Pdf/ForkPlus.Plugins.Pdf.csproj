@@ -14,6 +14,7 @@
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../PluginLfsReader.cs" Link="PluginLfsReader.cs" />
     <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
 
     <!-- Docnet.Core：MIT 许可的 PDF 渲染库（底层为 BSD-3-Clause 的 PDFium 原生库）。

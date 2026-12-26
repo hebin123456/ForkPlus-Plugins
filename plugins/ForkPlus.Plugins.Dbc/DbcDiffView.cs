@@ -323,6 +323,7 @@ namespace ForkPlus.Plugins.Dbc
 			}
 
 			CancellationTokenSource cts = new CancellationTokenSource();
+			CancellationToken renderToken = cts.Token;
 			_cts = cts;
 			int generation = ++_generation;
 			DiffSideContent src = context.Src;
@@ -339,22 +340,22 @@ namespace ForkPlus.Plugins.Dbc
 				string error = null;
 				try
 				{
-					string leftText = ReadText(src, hexSrc, cts.Token);
-					string rightText = ReadText(dst, hexDst, cts.Token);
-					cts.Token.ThrowIfCancellationRequested();
+					string leftText = ReadText(src, hexSrc, renderToken);
+					string rightText = ReadText(dst, hexDst, renderToken);
+					renderToken.ThrowIfCancellationRequested();
 					if (src != null)
 					{
-						left = DbcParser.Parse(leftText, cts.Token, out string leftError);
+						left = DbcParser.Parse(leftText, renderToken, out string leftError);
 						error = leftError;
 					}
-					cts.Token.ThrowIfCancellationRequested();
+					renderToken.ThrowIfCancellationRequested();
 					if (dst != null)
 					{
 						string rightError;
-						right = DbcParser.Parse(rightText, cts.Token, out rightError);
+						right = DbcParser.Parse(rightText, renderToken, out rightError);
 						error = error ?? rightError;
 					}
-					if (cts.Token.IsCancellationRequested)
+					if (renderToken.IsCancellationRequested)
 					{
 						return;
 					}
@@ -397,7 +398,7 @@ namespace ForkPlus.Plugins.Dbc
 						UpdateStatus();
 					});
 				}
-			}, cts.Token);
+			}, renderToken);
 		}
 
 		/// <summary>切换「仅差异」：树已在时只重算 diff（毫秒级），不重新解析。</summary>

@@ -14,6 +14,7 @@
     <Version>1.0.1</Version>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../PluginLfsReader.cs" Link="PluginLfsReader.cs" />
     <!-- 契约 + 共享视图组件（含 HtmlPreview 并排双 WebView 预览）；Private=false：
          运行期由宿主提供同一份程序集，不随插件分发（见 README「依赖与共享程序集」）。 -->
     <ProjectReference Include="..\..\sdk\ForkPlus.Plugins.Abstractions\ForkPlus.Plugins.Abstractions.csproj">

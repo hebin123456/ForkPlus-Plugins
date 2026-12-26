@@ -305,6 +305,7 @@ namespace ForkPlus.Plugins.Eml
 			}
 
 			CancellationTokenSource cts = new CancellationTokenSource();
+			CancellationToken renderToken = cts.Token;
 			_cts = cts;
 			int generation = ++_generation;
 			DiffSideContent src = context.Src;
@@ -320,9 +321,9 @@ namespace ForkPlus.Plugins.Eml
 				string dstParseError = null;
 				try
 				{
-					byte[] leftBytes = ReadBytes(src, hexSrc, cts.Token);
-					byte[] rightBytes = ReadBytes(dst, hexDst, cts.Token);
-					cts.Token.ThrowIfCancellationRequested();
+					byte[] leftBytes = ReadBytes(src, hexSrc, renderToken);
+					byte[] rightBytes = ReadBytes(dst, hexDst, renderToken);
+					renderToken.ThrowIfCancellationRequested();
 					if (leftBytes != null)
 					{
 						left = EmlParser.Parse(leftBytes, out srcParseError);
@@ -331,7 +332,7 @@ namespace ForkPlus.Plugins.Eml
 					{
 						right = EmlParser.Parse(rightBytes, out dstParseError);
 					}
-					if (cts.Token.IsCancellationRequested)
+					if (renderToken.IsCancellationRequested)
 					{
 						return;
 					}
@@ -371,7 +372,7 @@ namespace ForkPlus.Plugins.Eml
 						UpdateStatus();
 					});
 				}
-			}, cts.Token);
+			}, renderToken);
 		}
 
 		private void CancelRender()

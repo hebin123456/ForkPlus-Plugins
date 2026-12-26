@@ -35,4 +35,5 @@
   <!-- 主仓迁入的内置插件：图片对比 / Hex 二进制兜底 -->
   <Project Path="plugins/ForkPlus.Plugins.Image/ForkPlus.Plugins.Image.csproj" />
   <Project Path="plugins/ForkPlus.Plugins.Hex/ForkPlus.Plugins.Hex.csproj" />
+  <Project Path="tests/ForkPlus.Plugins.Tests/ForkPlus.Plugins.Tests.csproj" />
 </Solution>

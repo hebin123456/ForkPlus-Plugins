@@ -299,6 +299,7 @@ namespace ForkPlus.Plugins.Midi
 			}
 
 			CancellationTokenSource cts = new CancellationTokenSource();
+			CancellationToken renderToken = cts.Token;
 			_cts = cts;
 			int generation = ++_generation;
 			DiffSideContent src = context.Src;
@@ -314,9 +315,9 @@ namespace ForkPlus.Plugins.Midi
 				string dstParseError = null;
 				try
 				{
-					byte[] leftData = ReadBytes(src, hexSrc, cts.Token);
-					byte[] rightData = ReadBytes(dst, hexDst, cts.Token);
-					cts.Token.ThrowIfCancellationRequested();
+					byte[] leftData = ReadBytes(src, hexSrc, renderToken);
+					byte[] rightData = ReadBytes(dst, hexDst, renderToken);
+					renderToken.ThrowIfCancellationRequested();
 					if (src != null)
 					{
 						left = MidiParser.Parse(leftData, out srcParseError);
@@ -325,7 +326,7 @@ namespace ForkPlus.Plugins.Midi
 					{
 						right = MidiParser.Parse(rightData, out dstParseError);
 					}
-					if (cts.Token.IsCancellationRequested)
+					if (renderToken.IsCancellationRequested)
 					{
 						return;
 					}
@@ -361,7 +362,7 @@ namespace ForkPlus.Plugins.Midi
 						UpdateStatus();
 					});
 				}
-			}, cts.Token);
+			}, renderToken);
 		}
 
 		private void CancelRender()

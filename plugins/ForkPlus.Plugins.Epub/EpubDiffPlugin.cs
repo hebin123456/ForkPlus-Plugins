@@ -30,7 +30,7 @@ namespace ForkPlus.Plugins.Epub
 		public string DisplayNameKey => "EPUB Compare";
 
 		/// <summary>插件自身的版本号（与宿主版本解耦）。</summary>
-		public string Version => "1.0.1";
+		public string Version { get; } = typeof(EpubDiffPlugin).Assembly.GetName().Version.ToString(3);
 
 		/// <summary>插件显示名（英文原文，同时作为多语言缺省值）。</summary>
 		public string DisplayName => "EPUB Compare";

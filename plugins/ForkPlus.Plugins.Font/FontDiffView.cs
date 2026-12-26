@@ -490,6 +490,7 @@ namespace ForkPlus.Plugins.Font
 			// 样张模式才提示「正在渲染样张」，其它模式留空由内容区自述。
 			_status.Text = _mode == ViewMode.Sample ? FontStrings.T("Rendering samples…") : string.Empty;
 			CancellationTokenSource cts = new CancellationTokenSource();
+			CancellationToken renderToken = cts.Token;
 			_cts = cts;
 			int generation = _renderGeneration;
 			ViewMode mode = _mode;
@@ -497,7 +498,7 @@ namespace ForkPlus.Plugins.Font
 			int dstFace = _dstFaceIndex;
 			DiffViewContext context = _context;
 			IDiffViewHost host = _host;
-			Task.Run(() => RenderAsync(context, host, mode, srcFace, dstFace, cts.Token, generation));
+			Task.Run(() => RenderAsync(context, host, mode, srcFace, dstFace, renderToken, generation), renderToken);
 		}
 
 		private async Task RenderAsync(DiffViewContext context, IDiffViewHost host, ViewMode mode, int srcFace, int dstFace, CancellationToken token, int generation)
@@ -603,33 +604,7 @@ namespace ForkPlus.Plugins.Font
 				return cached.ToArray();
 			}
 			// 缓存未命中：启动 LFS smudge，宿主在 UI 线程回调，用 TCS 桥回后台线程。
-			TaskCompletionSource<byte[]> tcs = new TaskCompletionSource<byte[]>();
-			IDisposable subscription = null;
-			CancellationTokenRegistration registration = token.Register(delegate
-			{
-				subscription?.Dispose();
-				tcs.TrySetCanceled();
-			});
-			try
-			{
-				subscription = host.RunLfsSmudge(side.Lfs, null, delegate(LfsSmudgeResult result)
-				{
-					if (result != null && result.Succeeded && result.Data != null)
-					{
-						tcs.TrySetResult(result.Data.ToArray());
-					}
-					else
-					{
-						tcs.TrySetResult(null);
-					}
-				});
-				return await tcs.Task.ConfigureAwait(false);
-			}
-			finally
-			{
-				registration.Dispose();
-				subscription?.Dispose();
-			}
+			return (await PluginLfsReader.ReadAsync(host, side.Lfs, token).ConfigureAwait(false)).Bytes;
 		}
 
 		private void PostStatus(int generation, string text)

@@ -13,6 +13,7 @@
     <Version>1.0.0</Version>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../PluginLfsReader.cs" Link="PluginLfsReader.cs" />
     <!-- 本插件视图用 Avalonia 控件纯代码构建（未使用 .axaml）。
          运行期 Avalonia 由宿主提供，打包时不随插件分发（见 README「依赖与共享程序集」）。 -->
     <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />

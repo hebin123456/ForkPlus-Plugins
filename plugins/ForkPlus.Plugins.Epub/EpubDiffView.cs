@@ -324,6 +324,7 @@ namespace ForkPlus.Plugins.Epub
 			}
 
 			CancellationTokenSource cts = new CancellationTokenSource();
+			CancellationToken renderToken = cts.Token;
 			_cts = cts;
 			int generation = ++_generation;
 			DiffSideContent src = context.Src;
@@ -339,9 +340,9 @@ namespace ForkPlus.Plugins.Epub
 				string dstParseError = null;
 				try
 				{
-					byte[] leftBytes = ReadBytes(src, hexSrc, cts.Token);
-					byte[] rightBytes = ReadBytes(dst, hexDst, cts.Token);
-					cts.Token.ThrowIfCancellationRequested();
+					byte[] leftBytes = ReadBytes(src, hexSrc, renderToken);
+					byte[] rightBytes = ReadBytes(dst, hexDst, renderToken);
+					renderToken.ThrowIfCancellationRequested();
 					if (leftBytes != null)
 					{
 						left = EpubParser.Parse(leftBytes, out srcParseError);
@@ -350,7 +351,7 @@ namespace ForkPlus.Plugins.Epub
 					{
 						right = EpubParser.Parse(rightBytes, out dstParseError);
 					}
-					if (cts.Token.IsCancellationRequested)
+					if (renderToken.IsCancellationRequested)
 					{
 						return;
 					}
@@ -393,7 +394,7 @@ namespace ForkPlus.Plugins.Epub
 						UpdateStatus();
 					});
 				}
-			}, cts.Token);
+			}, renderToken);
 		}
 
 		private void CancelRender()

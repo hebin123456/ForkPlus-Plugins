@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
-using System.Linq;
+using System.Security.Cryptography;
+using System.Threading;
 using System.Text;
 using SharpCompress.Archives;
 using SharpCompress.Common;
+using CryptographicException = SharpCompress.Common.CryptographicException;
 using SharpCompress.Compressors.BZip2;
 using SharpCompress.Compressors.Xz;
 using SharpCompress.Compressors.ZStandard;
@@ -42,9 +44,10 @@ namespace ForkPlus.Plugins.Archive
 		/// <summary>单条内容参与 MD5 计算的最大字节数，超出即放弃该条（不让单个大文件吃掉全部额度）。</summary>
 		private const long MaxEntryHashBytes = 16L * 1024 * 1024;
 
-		/// <summary>按扩展名 + 内容把一侧压缩包展开成条目树。永不抛异常，失败归类到 <see cref="ArchiveModel.Error"/>。</summary>
-		public static ArchiveModel Extract(string path, byte[] bytes, string password)
+		/// <summary>按扩展名 + 内容把一侧压缩包展开成条目树。取消时停止读取，其他失败归类到 <see cref="ArchiveModel.Error"/>。</summary>
+		public static ArchiveModel Extract(string path, byte[] bytes, string password, CancellationToken token = default)
 		{
+			token.ThrowIfCancellationRequested();
 			if (bytes == null || bytes.Length == 0)
 			{
 				return ArchiveModel.Failed(ArchiveError.Corrupt, "no bytes");
@@ -62,7 +65,7 @@ namespace ForkPlus.Plugins.Archive
 				{
 					head = Sniff(ext, bytes);
 				}
-				catch (Exception ex)
+				catch (Exception ex) when (ex is not OperationCanceledException)
 				{
 					return ArchiveModel.Failed(ArchiveError.Corrupt, ex.Message);
 				}
@@ -72,23 +75,23 @@ namespace ForkPlus.Plugins.Archive
 					byte[] inner;
 					try
 					{
-						inner = DecompressAll(ext, bytes);
+						inner = DecompressAll(ext, bytes, token);
 					}
-					catch (Exception ex)
+					catch (Exception ex) when (ex is not OperationCanceledException)
 					{
 						return ArchiveModel.Failed(ArchiveError.Corrupt, ex.Message);
 					}
-					return FromArchive(inner, pw, "TAR · " + CompressionName(ext), archiveMd5);
+					return FromArchive(inner, pw, "TAR · " + CompressionName(ext), archiveMd5, token);
 				}
-				return SingleStream(fileName, ext, bytes, archiveMd5);
+				return SingleStream(fileName, ext, bytes, archiveMd5, token);
 			}
 
-			return FromArchive(bytes, pw, FormatForExtension(ext), archiveMd5);
+			return FromArchive(bytes, pw, FormatForExtension(ext), archiveMd5, token);
 		}
 
 		// ---- 压缩包本体 ----
 
-		private static ArchiveModel FromArchive(byte[] bytes, string password, string formatOverride, string archiveMd5)
+		private static ArchiveModel FromArchive(byte[] bytes, string password, string formatOverride, string archiveMd5, CancellationToken token)
 		{
 			try
 			{
@@ -96,22 +99,36 @@ namespace ForkPlus.Plugins.Archive
 				using (IArchive archive = ArchiveFactory.Open(stream, new ReaderOptions { Password = password, LeaveStreamOpen = true }))
 				{
 					string format = formatOverride ?? FormatForArchiveType(archive.Type);
-					List<RawEntry> raw = new List<RawEntry>();
-					HashBudget budget = new HashBudget();
+					var root = new TreeNode(string.Empty, string.Empty, true);
+					var budget = new HashBudget();
+					int nodes = 0;
+					bool truncated = false;
 					foreach (IArchiveEntry entry in archive.Entries)
 					{
-						RawEntry item = RawEntry.From(entry);
-						// 加密条目不尝试解密算哈希（可能抛错），其内容 MD5 留空。
-						if (!item.IsDirectory && !item.IsEncrypted)
+						token.ThrowIfCancellationRequested();
+						var item = RawEntry.From(entry);
+						TreeNode node = root;
+						foreach (string part in Normalize(item.Key).Split('/', StringSplitOptions.RemoveEmptyEntries))
 						{
-							item.Md5 = HashEntry(entry, budget);
+							if (!node.TryGetOrAdd(part, ref nodes, out var child))
+							{
+								truncated = true;
+								break;
+							}
+							node = child;
 						}
-						raw.Add(item);
+						if (truncated) break;
+						if (node == root) continue;
+						node.IsDirectory = item.IsDirectory;
+						node.Size = item.Size;
+						node.CompressedSize = item.CompressedSize;
+						node.IsEncrypted = item.IsEncrypted;
+						node.Md5 = item.IsDirectory || item.IsEncrypted ? null : HashEntry(entry, item.Size, budget, token);
 					}
-					return Build(format, raw, archiveMd5, budget);
+					return Build(format, root, archiveMd5, budget, truncated, token);
 				}
 			}
-			catch (Exception ex)
+			catch (Exception ex) when (ex is not OperationCanceledException)
 			{
 				return ArchiveModel.Failed(ClassifyFailure(ex, password), ex.Message);
 			}
@@ -152,7 +169,6 @@ namespace ForkPlus.Plugins.Archive
 			public long? Size;
 			public long? CompressedSize;
 			public bool IsEncrypted;
-			public string Md5;
 
 			public static RawEntry From(IArchiveEntry entry)
 			{
@@ -213,6 +229,12 @@ namespace ForkPlus.Plugins.Archive
 
 			private long _bytes;
 
+			public long Remaining => Math.Min(MaxEntryHashBytes, MaxTotalBytes - _bytes);
+
+			// Reuse one buffer per archive, including entries with an unknown length.
+			private byte[] _buffer;
+			public byte[] Buffer => _buffer ??= new byte[64 * 1024];
+
 			/// <summary>额度用尽（或遇到无法读取的条目）后为 true，其余条目不再计算 MD5。</summary>
 			public bool Truncated { get; private set; }
 
@@ -242,162 +264,83 @@ namespace ForkPlus.Plugins.Archive
 		}
 
 		/// <summary>读取一条目的解压内容并算 MD5；无额度 / 超单条上限 / 读取失败都返回 null（并停止后续）。</summary>
-		private static string HashEntry(IArchiveEntry entry, HashBudget budget)
+		private static string HashEntry(IArchiveEntry entry, long? size, HashBudget budget, CancellationToken token)
 		{
-			if (!budget.TryReserve())
+			if (!budget.TryReserve()) return null;
+			if (size > budget.Remaining)
 			{
+				budget.Stop();
 				return null;
 			}
 			try
 			{
-				using (Stream source = entry.OpenEntryStream())
-				{
-					byte[] content = ReadBounded(source, MaxEntryHashBytes);
-					if (content == null)
-					{
-						budget.Stop();
-						return null;
-					}
-					budget.Account(content.Length);
-					return Md5Hex(content);
-				}
+				using var source = entry.OpenEntryStream();
+				string hash = HashStream(source, budget.Buffer, budget.Remaining, token, out long length);
+				if (hash == null) budget.Stop();
+				else budget.Account(length);
+				return hash;
 			}
-			catch (Exception)
+			catch (Exception ex) when (ex is not OperationCanceledException)
 			{
-				// 单个条目读不出来（格式怪癖 / 加密）就放弃后续计算，不让整包失败。
 				budget.Stop();
 				return null;
 			}
 		}
 
-		/// <summary>把流读到内存（上限 <paramref name="maxBytes"/>）；超过上限返回 null，避免为哈希整包解压。</summary>
-		private static byte[] ReadBounded(Stream source, long maxBytes)
+		// Check the bytes actually read as well as the declared length. Probe at
+		// most one extra byte to distinguish an exact fit from a truncated hash.
+		private static string HashStream(Stream source, byte[] buffer, long limit, CancellationToken token, out long length)
 		{
-			using (MemoryStream output = new MemoryStream())
+			using var hash = IncrementalHash.CreateHash(HashAlgorithmName.MD5);
+			length = 0;
+			while (true)
 			{
-				byte[] buffer = new byte[81920];
-				long total = 0L;
-				int read;
-				while ((read = source.Read(buffer, 0, buffer.Length)) > 0)
-				{
-					total += read;
-					if (total > maxBytes)
-					{
-						return null;
-					}
-					output.Write(buffer, 0, read);
-				}
-				return output.ToArray();
+				token.ThrowIfCancellationRequested();
+				int count = (int)Math.Min(buffer.Length, limit - length + 1);
+				int read = source.Read(buffer, 0, count);
+				if (read == 0) return Convert.ToHexStringLower(hash.GetHashAndReset());
+				length += read;
+				if (length > limit) return null;
+				hash.AppendData(buffer, 0, read);
 			}
 		}
 
-		/// <summary>MD5 → 32 位小写十六进制。</summary>
-		private static string Md5Hex(byte[] bytes)
-		{
-			// 全限定：SharpCompress.Common 里也有同名 CryptographicException，避免 using 冲突。
-			using (System.Security.Cryptography.MD5 md5 = System.Security.Cryptography.MD5.Create())
-			{
-				byte[] hash = md5.ComputeHash(bytes);
-				StringBuilder builder = new StringBuilder(hash.Length * 2);
-				for (int i = 0; i < hash.Length; i++)
-				{
-					builder.Append(hash[i].ToString("x2"));
-				}
-				return builder.ToString();
-			}
-		}
+		private static string Md5Hex(byte[] bytes) => Convert.ToHexStringLower(MD5.HashData(bytes));
 
-		/// <summary>把扁平条目列表还原成目录树，再按「目录在前、同名按名排序」的树序遍历展平。</summary>
-		private static ArchiveModel Build(string format, List<RawEntry> raw, string archiveMd5, HashBudget budget)
+		private static ArchiveModel Build(string format, TreeNode root, string archiveMd5, HashBudget budget,
+			bool truncated, CancellationToken token)
 		{
-			TreeNode root = new TreeNode(string.Empty, string.Empty, true);
-			foreach (RawEntry entry in raw)
+			var flat = new List<ArchiveEntryNode>();
+			int directories = 0, files = 0, hashed = 0;
+			long total = 0;
+			bool encrypted = false;
+			var pending = new Stack<(TreeNode Node, int Depth)>();
+			root.PushChildren(pending, 0);
+			while (pending.TryPop(out var next))
 			{
-				string key = Normalize(entry.Key);
-				if (key.Length == 0)
-				{
-					continue;
-				}
-				string[] parts = key.Split('/');
-				TreeNode current = root;
-				StringBuilder accumulated = new StringBuilder();
-				for (int i = 0; i < parts.Length; i++)
-				{
-					if (parts[i].Length == 0)
-					{
-						continue;
-					}
-					if (accumulated.Length > 0)
-					{
-						accumulated.Append('/');
-					}
-					accumulated.Append(parts[i]);
-					bool last = i == parts.Length - 1;
-					TreeNode child = current.Find(parts[i]);
-					if (child == null)
-					{
-						child = new TreeNode(parts[i], accumulated.ToString(), !last || entry.IsDirectory);
-						current.Children.Add(child);
-					}
-					if (last)
-					{
-						child.IsDirectory = entry.IsDirectory;
-						child.Size = entry.IsDirectory ? (long?)null : entry.Size;
-						child.CompressedSize = entry.IsDirectory ? (long?)null : entry.CompressedSize;
-						child.IsEncrypted = entry.IsEncrypted;
-						child.Md5 = entry.IsDirectory ? null : entry.Md5;
-					}
-					current = child;
-				}
-			}
-
-			List<ArchiveEntryNode> flat = new List<ArchiveEntryNode>();
-			// counters: [0]=目录数, [1]=文件数, [2]=已算内容 MD5 的文件数
-			int[] counters = new int[3];
-			long[] total = new long[1];
-			bool[] encrypted = new bool[1];
-			bool[] truncated = new bool[1];
-			Walk(root, 0, flat, counters, total, encrypted, truncated);
-			return new ArchiveModel(format, flat, counters[1], counters[0], total[0], encrypted[0], truncated[0], ArchiveError.None, null, archiveMd5, counters[2], budget != null && budget.Truncated);
-		}
-
-		private static void Walk(TreeNode node, int depth, List<ArchiveEntryNode> flat, int[] counters, long[] total, bool[] encrypted, bool[] truncated)
-		{
-			foreach (TreeNode child in TreeNode.Sorted(node.Children))
-			{
-				if (flat.Count >= MaxEntries)
-				{
-					truncated[0] = true;
-					return;
-				}
+				token.ThrowIfCancellationRequested();
+				var (child, depth) = next;
 				flat.Add(new ArchiveEntryNode(child.Path, child.Name, child.IsDirectory, child.Size, child.CompressedSize, child.IsEncrypted, depth, child.Md5));
+				encrypted |= child.IsEncrypted;
 				if (child.IsDirectory)
 				{
-					counters[0]++;
+					directories++;
+					child.PushChildren(pending, depth + 1);
 				}
 				else
 				{
-					counters[1]++;
-					total[0] += child.Size ?? 0L;
-					if (!string.IsNullOrEmpty(child.Md5))
-					{
-						counters[2]++;
-					}
-				}
-				if (child.IsEncrypted)
-				{
-					encrypted[0] = true;
-				}
-				if (child.IsDirectory)
-				{
-					Walk(child, depth + 1, flat, counters, total, encrypted, truncated);
+					files++;
+					total += child.Size ?? 0L;
+					if (!string.IsNullOrEmpty(child.Md5)) hashed++;
 				}
 			}
+			return new ArchiveModel(format, flat, files, directories, total, encrypted, truncated, ArchiveError.None,
+				null, archiveMd5, hashed, budget.Truncated);
 		}
 
 		private sealed class TreeNode
 		{
-			private static readonly IReadOnlyList<TreeNode> EmptyChildren = new List<TreeNode>();
+			private Dictionary<string, TreeNode> _children;
 
 			public TreeNode(string name, string path, bool isDirectory)
 			{
@@ -420,38 +363,34 @@ namespace ForkPlus.Plugins.Archive
 
 			public string Md5 { get; set; }
 
-			public List<TreeNode> Children { get; } = new List<TreeNode>();
-
-			public TreeNode Find(string name)
+			public bool TryGetOrAdd(string name, ref int count, out TreeNode child)
 			{
-				for (int i = 0; i < Children.Count; i++)
-				{
-					if (string.Equals(Children[i].Name, name, StringComparison.Ordinal))
-					{
-						return Children[i];
-					}
-				}
-				return null;
+				_children ??= new Dictionary<string, TreeNode>(StringComparer.Ordinal);
+				if (_children.TryGetValue(name, out child)) return true;
+				if (count >= MaxEntries) return false;
+				child = new TreeNode(name, Path.Length == 0 ? name : Path + "/" + name, true);
+				_children.Add(name, child);
+				count++;
+				return true;
 			}
 
-			/// <summary>目录在前，其后按名排序（忽略大小写优先，再按序数保证稳定）。</summary>
-			public static IReadOnlyList<TreeNode> Sorted(List<TreeNode> children)
+			public void PushChildren(Stack<(TreeNode, int)> pending, int depth)
 			{
-				if (children == null || children.Count == 0)
+				if (_children == null) return;
+				var children = new List<TreeNode>(_children.Values);
+				children.Sort(static (left, right) =>
 				{
-					return EmptyChildren;
-				}
-				return children
-					.OrderByDescending(delegate (TreeNode c) { return c.IsDirectory; })
-					.ThenBy(delegate (TreeNode c) { return c.Name; }, StringComparer.OrdinalIgnoreCase)
-					.ThenBy(delegate (TreeNode c) { return c.Name; }, StringComparer.Ordinal)
-					.ToList();
+					if (left.IsDirectory != right.IsDirectory) return left.IsDirectory ? -1 : 1;
+					int byName = StringComparer.OrdinalIgnoreCase.Compare(left.Name, right.Name);
+					return byName != 0 ? byName : StringComparer.Ordinal.Compare(left.Name, right.Name);
+				});
+				for (int i = children.Count - 1; i >= 0; i--) pending.Push((children[i], depth));
 			}
 		}
 
 		// ---- 单文件压缩流 ----
 
-		private static ArchiveModel SingleStream(string fileName, string ext, byte[] bytes, string archiveMd5)
+		private static ArchiveModel SingleStream(string fileName, string ext, byte[] bytes, string archiveMd5, CancellationToken token)
 		{
 			string name = StripCompressionExt(fileName, ext);
 			long? size = TryUncompressedSize(ext, bytes);
@@ -463,19 +402,12 @@ namespace ForkPlus.Plugins.Archive
 				using (MemoryStream source = new MemoryStream(bytes))
 				using (Stream inner = Wrap(ext, source))
 				{
-					byte[] content = ReadBounded(inner, MaxEntryHashBytes);
-					if (content != null)
-					{
-						md5 = Md5Hex(content);
-						size = size ?? content.LongLength;
-					}
-					else
-					{
-						hashTruncated = true;
-					}
+					md5 = HashStream(inner, new byte[64 * 1024], MaxEntryHashBytes, token, out long length);
+					if (md5 != null) size = length;
+					else hashTruncated = true;
 				}
 			}
-			catch (Exception)
+			catch (Exception ex) when (ex is not OperationCanceledException)
 			{
 				hashTruncated = true;
 			}
@@ -558,7 +490,7 @@ namespace ForkPlus.Plugins.Archive
 			}
 		}
 
-		private static byte[] DecompressAll(string ext, byte[] bytes)
+		private static byte[] DecompressAll(string ext, byte[] bytes, CancellationToken token)
 		{
 			using (MemoryStream source = new MemoryStream(bytes))
 			using (Stream inner = Wrap(ext, source))
@@ -569,6 +501,7 @@ namespace ForkPlus.Plugins.Archive
 				int read;
 				while ((read = inner.Read(buffer, 0, buffer.Length)) > 0)
 				{
+					token.ThrowIfCancellationRequested();
 					total += read;
 					if (total > MaxDecompressedBytes)
 					{
