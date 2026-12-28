@@ -124,8 +124,6 @@ namespace ForkPlus.Plugins.Video
 
 		private static readonly IBrush ChipTint = new SolidColorBrush(Color.FromArgb(0x1F, 0x80, 0x80, 0x80));
 
-		private static readonly IBrush ActiveTint = new SolidColorBrush(Color.FromArgb(0x33, 0x4A, 0x90, 0xE2));
-
 		private static readonly IBrush DiffChanged = new SolidColorBrush(Color.FromArgb(0x2E, 0xE6, 0xA2, 0x3C));
 
 		private static readonly IBrush DiffLeft = new SolidColorBrush(Color.FromArgb(0x26, 0x4A, 0x90, 0xE2));
@@ -251,16 +249,9 @@ namespace ForkPlus.Plugins.Video
 
 		public VideoDiffView()
 		{
-			_srcTitle = NewTitle();
-			_dstTitle = NewTitle();
-			Grid header = new Grid
-			{
-				ColumnDefinitions = new ColumnDefinitions("*,*")
-			};
-			Grid.SetColumn(_srcTitle, 0);
-			header.Children.Add(_srcTitle);
-			Grid.SetColumn(_dstTitle, 1);
-			header.Children.Add(_dstTitle);
+			_srcTitle = new TextBlock();
+			_dstTitle = new TextBlock();
+			Grid header = PluginSurface.Header(_srcTitle, _dstTitle);
 
 			_status = new TextBlock
 			{
@@ -274,12 +265,7 @@ namespace ForkPlus.Plugins.Video
 			_filmstripButton = NewModeButton("Filmstrip", ViewMode.Filmstrip);
 			_frameButton = NewModeButton("Frame compare", ViewMode.FrameCompare);
 			_playbackButton = NewModeButton("Playback", ViewMode.Playback);
-			StackPanel modes = new StackPanel
-			{
-				Orientation = Orientation.Horizontal,
-				Spacing = 6.0,
-				Margin = new Thickness(12.0, 0.0, 12.0, 8.0)
-			};
+			WrapPanel modes = PluginSurface.Modes();
 			modes.Children.Add(_metadataButton);
 			modes.Children.Add(_filmstripButton);
 			modes.Children.Add(_frameButton);
@@ -406,7 +392,7 @@ namespace ForkPlus.Plugins.Video
 
 			PluginEnvironment.ImageDiffHighlightPixelsChanged += OnHighlightPreferenceChanged;
 			UpdateStaticTexts();
-			PluginSurface.Install(_root, _srcTitle, _dstTitle, _status);
+			PluginSurface.Install(_root, _status);
 			PluginEnvironment.ApplyLocalization(_root);
 		}
 
@@ -434,8 +420,8 @@ namespace ForkPlus.Plugins.Video
 			}
 			_contentSignature = signature;
 			_context = context;
-			_srcTitle.Foreground = context?.SrcTitleBrush;
-			_dstTitle.Foreground = context?.DstTitleBrush;
+			PluginSurface.SetTitleAccent(_srcTitle, context?.SrcTitleBrush);
+			PluginSurface.SetTitleAccent(_dstTitle, context?.DstTitleBrush);
 			_src = null;
 			_dst = null;
 			DisposePlayback();
@@ -663,10 +649,10 @@ namespace ForkPlus.Plugins.Video
 			_filmstripButton.Content = VideoStrings.T("Filmstrip");
 			_frameButton.Content = VideoStrings.T("Frame compare");
 			_playbackButton.Content = VideoStrings.T("Playback");
-			StyleModeButton(_metadataButton, _mode == ViewMode.Metadata);
-			StyleModeButton(_filmstripButton, _mode == ViewMode.Filmstrip);
-			StyleModeButton(_frameButton, _mode == ViewMode.FrameCompare);
-			StyleModeButton(_playbackButton, _mode == ViewMode.Playback);
+			PluginSurface.SetMode(_metadataButton, _mode == ViewMode.Metadata);
+			PluginSurface.SetMode(_filmstripButton, _mode == ViewMode.Filmstrip);
+			PluginSurface.SetMode(_frameButton, _mode == ViewMode.FrameCompare);
+			PluginSurface.SetMode(_playbackButton, _mode == ViewMode.Playback);
 			_scrubRow.IsVisible = _mode == ViewMode.FrameCompare;
 			bool playbackMode = _mode == ViewMode.Playback;
 			_transportRow.IsVisible = playbackMode;
@@ -679,12 +665,6 @@ namespace ForkPlus.Plugins.Video
 			{
 				UpdateTransport();
 			}
-		}
-
-		private static void StyleModeButton(Button button, bool active)
-		{
-			button.FontWeight = active ? FontWeight.SemiBold : FontWeight.Normal;
-			button.Background = active ? ActiveTint : Brushes.Transparent;
 		}
 
 		// ---- 播放 / 传输控制 ----
@@ -927,8 +907,8 @@ namespace ForkPlus.Plugins.Video
 		private void UpdateTransport()
 		{
 			_playButton.Content = VideoStrings.T(_playback?.IsPlaying == true ? "Pause" : "Play");
-			StyleModeButton(_srcListenButton, _listenSrc);
-			StyleModeButton(_dstListenButton, !_listenSrc);
+			PluginSurface.SetMode(_srcListenButton, _listenSrc);
+			PluginSurface.SetMode(_dstListenButton, !_listenSrc);
 			double duration = _playback?.DurationSeconds ?? 0.0;
 			SetTransportLabel(_playbackPosition * duration, duration);
 			if (_playbackError != null)
@@ -1955,16 +1935,6 @@ namespace ForkPlus.Plugins.Video
 		}
 
 		// ---- 通用控件辅助 ----
-
-		private static TextBlock NewTitle()
-		{
-			return new TextBlock
-			{
-				Margin = new Thickness(12.0, 8.0, 12.0, 4.0),
-				FontWeight = FontWeight.SemiBold,
-				TextTrimming = TextTrimming.CharacterEllipsis
-			};
-		}
 
 		private static Border Chip(Control child, IBrush background)
 		{

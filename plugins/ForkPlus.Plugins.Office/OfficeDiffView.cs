@@ -92,16 +92,9 @@ namespace ForkPlus.Plugins.Office
 
 		public OfficeDiffView()
 		{
-			_srcTitle = NewTitle();
-			_dstTitle = NewTitle();
-			Grid header = new Grid
-			{
-				ColumnDefinitions = new ColumnDefinitions("*,*"),
-			};
-			Grid.SetColumn(_srcTitle, 0);
-			header.Children.Add(_srcTitle);
-			Grid.SetColumn(_dstTitle, 1);
-			header.Children.Add(_dstTitle);
+			_srcTitle = new TextBlock();
+			_dstTitle = new TextBlock();
+			Grid header = PluginSurface.Header(_srcTitle, _dstTitle);
 
 			_status = new TextBlock
 			{
@@ -158,7 +151,7 @@ namespace ForkPlus.Plugins.Office
 			Grid.SetRow(columns, 3);
 			_root.Children.Add(columns);
 
-			PluginSurface.Install(_root, _srcTitle, _dstTitle, _status);
+			PluginSurface.Install(_root, _status);
 			PluginEnvironment.ApplyLocalization(_root);
 		}
 
@@ -197,8 +190,8 @@ namespace ForkPlus.Plugins.Office
 			_host = host;
 			_srcAccent = context?.SrcTitleBrush ?? AccentFallback;
 			_dstAccent = context?.DstTitleBrush ?? AccentFallback;
-			_srcTitle.Foreground = context?.SrcTitleBrush;
-			_dstTitle.Foreground = context?.DstTitleBrush;
+			PluginSurface.SetTitleAccent(_srcTitle, context?.SrcTitleBrush);
+			PluginSurface.SetTitleAccent(_dstTitle, context?.DstTitleBrush);
 			PluginLog.Info($"OfficeDiffView.SetContent src='{context?.Src?.Path ?? "<none>"}' dst='{context?.Dst?.Path ?? "<none>"}'");
 			StartRender();
 		}
@@ -848,14 +841,8 @@ namespace ForkPlus.Plugins.Office
 		{
 			for (int i = 0; i < _sheetTabs.Count; i++)
 			{
-				StyleSheetTab(_sheetTabs[i], i == _sheetIndex);
+				PluginSurface.SetMode(_sheetTabs[i], i == _sheetIndex);
 			}
-		}
-
-		private static void StyleSheetTab(Button button, bool active)
-		{
-			button.FontWeight = active ? FontWeight.SemiBold : FontWeight.Normal;
-			button.Background = active ? new SolidColorBrush(Color.FromArgb(0x33, 0x2F, 0x6F, 0xED)) : null;
 		}
 
 		private void PostMessage(int generation, int column, string text)
@@ -938,14 +925,5 @@ namespace ForkPlus.Plugins.Office
 			return text;
 		}
 
-		private static TextBlock NewTitle()
-		{
-			return new TextBlock
-			{
-				Margin = new Thickness(12.0, 8.0, 12.0, 4.0),
-				FontWeight = FontWeight.SemiBold,
-				TextTrimming = TextTrimming.CharacterEllipsis,
-			};
-		}
 	}
 }

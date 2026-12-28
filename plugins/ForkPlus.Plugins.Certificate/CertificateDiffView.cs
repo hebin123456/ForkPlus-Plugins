@@ -145,16 +145,9 @@ namespace ForkPlus.Plugins.Certificate
 
 		public CertificateDiffView()
 		{
-			_srcTitle = NewTitle();
-			_dstTitle = NewTitle();
-			Grid header = new Grid
-			{
-				ColumnDefinitions = new ColumnDefinitions("*,*"),
-			};
-			Grid.SetColumn(_srcTitle, 0);
-			header.Children.Add(_srcTitle);
-			Grid.SetColumn(_dstTitle, 1);
-			header.Children.Add(_dstTitle);
+			_srcTitle = new TextBlock();
+			_dstTitle = new TextBlock();
+			Grid header = PluginSurface.Header(_srcTitle, _dstTitle);
 
 			_status = new TextBlock
 			{
@@ -265,7 +258,7 @@ namespace ForkPlus.Plugins.Certificate
 			_root.Children.Add(columns);
 
 			UpdateStaticTexts();
-			PluginSurface.Install(_root, _srcTitle, _dstTitle, _status);
+			PluginSurface.Install(_root, _status);
 			PluginEnvironment.ApplyLocalization(_root);
 		}
 
@@ -312,8 +305,8 @@ namespace ForkPlus.Plugins.Certificate
 		{
 			_context = context;
 			_host = host;
-			_srcTitle.Foreground = context?.SrcTitleBrush;
-			_dstTitle.Foreground = context?.DstTitleBrush;
+			PluginSurface.SetTitleAccent(_srcTitle, context?.SrcTitleBrush);
+			PluginSurface.SetTitleAccent(_dstTitle, context?.DstTitleBrush);
 			_passwordHint.Text = string.Empty;
 			PluginLog.Info($"CertificateDiffView.SetContent src='{context?.Src?.Path ?? "<none>"}' dst='{context?.Dst?.Path ?? "<none>"}'");
 			StartRender();
@@ -1396,16 +1389,6 @@ namespace ForkPlus.Plugins.Certificate
 				text = text + "  ·  " + PluginSizeFormat.ReadableFileSize(side.Size.Value, false);
 			}
 			return text;
-		}
-
-		private static TextBlock NewTitle()
-		{
-			return new TextBlock
-			{
-				Margin = new Thickness(12.0, 8.0, 12.0, 4.0),
-				FontWeight = FontWeight.SemiBold,
-				TextTrimming = TextTrimming.CharacterEllipsis,
-			};
 		}
 
 		/// <summary>一条字段行：分组 + 标签 + 取值（用 <see cref="Func{TResult}"/> 延迟求值，便于两侧比较）。</summary>

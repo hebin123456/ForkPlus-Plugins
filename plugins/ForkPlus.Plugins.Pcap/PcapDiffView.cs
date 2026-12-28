@@ -117,8 +117,8 @@ namespace ForkPlus.Plugins.Pcap
 
 		public PcapDiffView()
 		{
-			_srcTitle = NewTitle();
-			_dstTitle = NewTitle();
+			_srcTitle = new TextBlock();
+			_dstTitle = new TextBlock();
 			_status = new TextBlock
 			{
 				Margin = new Thickness(12.0, 2.0, 12.0, 6.0),
@@ -138,22 +138,9 @@ namespace ForkPlus.Plugins.Pcap
 				Margin = new Thickness(12.0, 0.0, 12.0, 12.0)
 			};
 
-			Grid titleRow = new Grid
-			{
-				ColumnDefinitions = new ColumnDefinitions("*,*"),
-				Margin = new Thickness(12.0, 10.0, 12.0, 4.0)
-			};
-			Grid.SetColumn(_srcTitle, 0);
-			Grid.SetColumn(_dstTitle, 1);
-			titleRow.Children.Add(_srcTitle);
-			titleRow.Children.Add(_dstTitle);
+			Grid titleRow = PluginSurface.Header(_srcTitle, _dstTitle);
 
-			StackPanel modes = new StackPanel
-			{
-				Orientation = Orientation.Horizontal,
-				Spacing = 6.0,
-				Margin = new Thickness(12.0, 0.0, 12.0, 8.0)
-			};
+			WrapPanel modes = PluginSurface.Modes();
 			modes.Children.Add(_statsButton);
 			modes.Children.Add(_packetsButton);
 
@@ -170,9 +157,9 @@ namespace ForkPlus.Plugins.Pcap
 			_root.Children.Add(modes);
 			_root.Children.Add(_content);
 
-			StyleModeButton(_statsButton, _mode == StatisticsMode);
-			StyleModeButton(_packetsButton, _mode == PacketsMode);
-			PluginSurface.Install(_root, _srcTitle, _dstTitle, _status);
+			PluginSurface.SetMode(_statsButton, _mode == StatisticsMode);
+			PluginSurface.SetMode(_packetsButton, _mode == PacketsMode);
+			PluginSurface.Install(_root, _status);
 			PluginEnvironment.ApplyLocalization(_root);
 		}
 
@@ -216,8 +203,8 @@ namespace ForkPlus.Plugins.Pcap
 				return;
 			}
 			_mode = modeId;
-			StyleModeButton(_statsButton, _mode == StatisticsMode);
-			StyleModeButton(_packetsButton, _mode == PacketsMode);
+			PluginSurface.SetMode(_statsButton, _mode == StatisticsMode);
+			PluginSurface.SetMode(_packetsButton, _mode == PacketsMode);
 			UpdateStatus();
 			BuildContent();
 		}
@@ -411,8 +398,8 @@ namespace ForkPlus.Plugins.Pcap
 		{
 			_srcTitle.Text = Describe(_context?.Src, _context?.SrcRole ?? DiffSideRole.Old);
 			_dstTitle.Text = Describe(_context?.Dst, _context?.DstRole ?? DiffSideRole.New);
-			_srcTitle.Foreground = _context?.SrcTitleBrush;
-			_dstTitle.Foreground = _context?.DstTitleBrush;
+			PluginSurface.SetTitleAccent(_srcTitle, _context?.SrcTitleBrush);
+			PluginSurface.SetTitleAccent(_dstTitle, _context?.DstTitleBrush);
 		}
 
 		private static string Describe(DiffSideContent side, DiffSideRole role)
@@ -734,16 +721,6 @@ namespace ForkPlus.Plugins.Pcap
 			}
 		}
 
-		private static TextBlock NewTitle()
-		{
-			return new TextBlock
-			{
-				FontWeight = FontWeight.SemiBold,
-				TextWrapping = TextWrapping.NoWrap,
-				TextTrimming = TextTrimming.CharacterEllipsis
-			};
-		}
-
 		private static Button NewModeButton(string text, Action onClick)
 		{
 			Button button = new Button
@@ -758,12 +735,6 @@ namespace ForkPlus.Plugins.Pcap
 				onClick();
 			};
 			return button;
-		}
-
-		private static void StyleModeButton(Button button, bool active)
-		{
-			button.FontWeight = active ? FontWeight.SemiBold : FontWeight.Normal;
-			button.Background = active ? new SolidColorBrush(Color.FromArgb(0x33, 0x2F, 0x6F, 0xED)) : null;
 		}
 
 		private static TextBlock NoteText(string text)

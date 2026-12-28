@@ -71,16 +71,9 @@ namespace ForkPlus.Plugins.Archive
 
 		public ArchiveDiffView()
 		{
-			_srcTitle = NewTitle();
-			_dstTitle = NewTitle();
-			Grid header = new Grid
-			{
-				ColumnDefinitions = new ColumnDefinitions("*,*"),
-			};
-			Grid.SetColumn(_srcTitle, 0);
-			header.Children.Add(_srcTitle);
-			Grid.SetColumn(_dstTitle, 1);
-			header.Children.Add(_dstTitle);
+			_srcTitle = new TextBlock();
+			_dstTitle = new TextBlock();
+			Grid header = PluginSurface.Header(_srcTitle, _dstTitle);
 
 			_status = new TextBlock
 			{
@@ -168,7 +161,7 @@ namespace ForkPlus.Plugins.Archive
 			Grid.SetRow(columns, 3);
 			_root.Children.Add(columns);
 
-			PluginSurface.Install(_root, _srcTitle, _dstTitle, _status);
+			PluginSurface.Install(_root, _status);
 			PluginEnvironment.ApplyLocalization(_root);
 		}
 
@@ -204,8 +197,8 @@ namespace ForkPlus.Plugins.Archive
 		{
 			_context = context;
 			_host = host;
-			_srcTitle.Foreground = context?.SrcTitleBrush;
-			_dstTitle.Foreground = context?.DstTitleBrush;
+			PluginSurface.SetTitleAccent(_srcTitle, context?.SrcTitleBrush);
+			PluginSurface.SetTitleAccent(_dstTitle, context?.DstTitleBrush);
 			_passwordHint.Text = string.Empty;
 			PluginLog.Info($"ArchiveDiffView.SetContent src='{context?.Src?.Path ?? "<none>"}' dst='{context?.Dst?.Path ?? "<none>"}'");
 			StartRender();
@@ -784,14 +777,5 @@ namespace ForkPlus.Plugins.Archive
 			return text;
 		}
 
-		private static TextBlock NewTitle()
-		{
-			return new TextBlock
-			{
-				Margin = new Thickness(12.0, 8.0, 12.0, 4.0),
-				FontWeight = FontWeight.SemiBold,
-				TextTrimming = TextTrimming.CharacterEllipsis,
-			};
-		}
 	}
 }

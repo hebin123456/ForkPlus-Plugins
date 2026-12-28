@@ -119,8 +119,6 @@ namespace ForkPlus.Plugins.Audio
 
 		private static readonly IBrush ChipTint = new SolidColorBrush(Color.FromArgb(0x1F, 0x80, 0x80, 0x80));
 
-		private static readonly IBrush ActiveTint = new SolidColorBrush(Color.FromArgb(0x33, 0x4A, 0x90, 0xE2));
-
 		private static readonly IBrush DiffChanged = new SolidColorBrush(Color.FromArgb(0x2E, 0xE6, 0xA2, 0x3C));
 
 		private static readonly IBrush DiffLeft = new SolidColorBrush(Color.FromArgb(0x26, 0x4A, 0x90, 0xE2));
@@ -226,16 +224,9 @@ namespace ForkPlus.Plugins.Audio
 
 		public AudioDiffView()
 		{
-			_srcTitle = NewTitle();
-			_dstTitle = NewTitle();
-			Grid header = new Grid
-			{
-				ColumnDefinitions = new ColumnDefinitions("*,*")
-			};
-			Grid.SetColumn(_srcTitle, 0);
-			header.Children.Add(_srcTitle);
-			Grid.SetColumn(_dstTitle, 1);
-			header.Children.Add(_dstTitle);
+			_srcTitle = new TextBlock();
+			_dstTitle = new TextBlock();
+			Grid header = PluginSurface.Header(_srcTitle, _dstTitle);
 
 			_status = new TextBlock
 			{
@@ -249,12 +240,7 @@ namespace ForkPlus.Plugins.Audio
 			_waveformButton = NewModeButton("Waveform", ViewMode.Waveform);
 			_spectrumButton = NewModeButton("Spectrum", ViewMode.Spectrum);
 			_coverButton = NewModeButton("Cover", ViewMode.Cover);
-			StackPanel modes = new StackPanel
-			{
-				Orientation = Orientation.Horizontal,
-				Spacing = 6.0,
-				Margin = new Thickness(12.0, 0.0, 12.0, 8.0)
-			};
+			WrapPanel modes = PluginSurface.Modes();
 			modes.Children.Add(_metadataButton);
 			modes.Children.Add(_waveformButton);
 			modes.Children.Add(_spectrumButton);
@@ -351,7 +337,7 @@ namespace ForkPlus.Plugins.Audio
 			_root.Children.Add(contentHost);
 
 			UpdateStaticTexts();
-			PluginSurface.Install(_root, _srcTitle, _dstTitle, _status);
+			PluginSurface.Install(_root, _status);
 			PluginEnvironment.ApplyLocalization(_root);
 		}
 
@@ -371,8 +357,8 @@ namespace ForkPlus.Plugins.Audio
 		{
 			_context = context;
 			_host = host;
-			_srcTitle.Foreground = context?.SrcTitleBrush;
-			_dstTitle.Foreground = context?.DstTitleBrush;
+			PluginSurface.SetTitleAccent(_srcTitle, context?.SrcTitleBrush);
+			PluginSurface.SetTitleAccent(_dstTitle, context?.DstTitleBrush);
 			_src = null;
 			_dst = null;
 			DisposePlayback();
@@ -485,10 +471,10 @@ namespace ForkPlus.Plugins.Audio
 			_waveformButton.Content = AudioStrings.T("Waveform");
 			_spectrumButton.Content = AudioStrings.T("Spectrum");
 			_coverButton.Content = AudioStrings.T("Cover");
-			StyleModeButton(_metadataButton, _mode == ViewMode.Metadata);
-			StyleModeButton(_waveformButton, _mode == ViewMode.Waveform);
-			StyleModeButton(_spectrumButton, _mode == ViewMode.Spectrum);
-			StyleModeButton(_coverButton, _mode == ViewMode.Cover);
+			PluginSurface.SetMode(_metadataButton, _mode == ViewMode.Metadata);
+			PluginSurface.SetMode(_waveformButton, _mode == ViewMode.Waveform);
+			PluginSurface.SetMode(_spectrumButton, _mode == ViewMode.Spectrum);
+			PluginSurface.SetMode(_coverButton, _mode == ViewMode.Cover);
 			// 试听传输条只在波形 / 频谱两个「有声音」的模式下出现（元数据 / 封面没有可听内容）。
 			bool audible = _mode == ViewMode.Waveform || _mode == ViewMode.Spectrum;
 			_transportRow.IsVisible = audible;
@@ -507,19 +493,13 @@ namespace ForkPlus.Plugins.Audio
 		private void UpdateTransport()
 		{
 			_playButton.Content = AudioStrings.T(_playback?.IsPlaying == true ? "Pause" : "Play");
-			StyleModeButton(_srcListenButton, _listenSrc);
-			StyleModeButton(_dstListenButton, !_listenSrc);
+			PluginSurface.SetMode(_srcListenButton, _listenSrc);
+			PluginSurface.SetMode(_dstListenButton, !_listenSrc);
 			double duration = _playback?.DurationSeconds ?? 0.0;
 			UpdateScrubLabel(_position * duration, duration);
 			_transportNote.Text = _playbackError == null
 				? string.Empty
 				: AudioStrings.T("Audio output unavailable") + ": " + _playbackError;
-		}
-
-		private static void StyleModeButton(Button button, bool active)
-		{
-			button.FontWeight = active ? FontWeight.SemiBold : FontWeight.Normal;
-			button.Background = active ? ActiveTint : Brushes.Transparent;
 		}
 
 		// ---- 试听 / 播放控制 ----
@@ -1546,16 +1526,6 @@ namespace ForkPlus.Plugins.Audio
 		}
 
 		// ---- 通用控件辅助 ----
-
-		private static TextBlock NewTitle()
-		{
-			return new TextBlock
-			{
-				Margin = new Thickness(12.0, 8.0, 12.0, 4.0),
-				FontWeight = FontWeight.SemiBold,
-				TextTrimming = TextTrimming.CharacterEllipsis
-			};
-		}
 
 		private static Border Chip(Control child, IBrush background)
 		{

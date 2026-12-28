@@ -140,16 +140,9 @@ namespace ForkPlus.Plugins.Executable
 
 		public ExecutableDiffView()
 		{
-			_srcTitle = NewTitle();
-			_dstTitle = NewTitle();
-			Grid header = new Grid
-			{
-				ColumnDefinitions = new ColumnDefinitions("*,*"),
-			};
-			Grid.SetColumn(_srcTitle, 0);
-			header.Children.Add(_srcTitle);
-			Grid.SetColumn(_dstTitle, 1);
-			header.Children.Add(_dstTitle);
+			_srcTitle = new TextBlock();
+			_dstTitle = new TextBlock();
+			Grid header = PluginSurface.Header(_srcTitle, _dstTitle);
 
 			_status = new TextBlock
 			{
@@ -198,7 +191,7 @@ namespace ForkPlus.Plugins.Executable
 			Grid.SetRow(columns, 3);
 			_root.Children.Add(columns);
 
-			PluginSurface.Install(_root, _srcTitle, _dstTitle, _status);
+			PluginSurface.Install(_root, _status);
 			PluginEnvironment.ApplyLocalization(_root);
 			UpdateStaticTexts();
 			UpdateModeButtons();
@@ -222,8 +215,8 @@ namespace ForkPlus.Plugins.Executable
 		{
 			_context = context;
 			_host = host;
-			_srcTitle.Foreground = context?.SrcTitleBrush;
-			_dstTitle.Foreground = context?.DstTitleBrush;
+			PluginSurface.SetTitleAccent(_srcTitle, context?.SrcTitleBrush);
+			PluginSurface.SetTitleAccent(_dstTitle, context?.DstTitleBrush);
 			// CI 截图定位 marker：字符串须精确包含 ExecutableDiffView.SetContent。
 			PluginLog.Info($"ExecutableDiffView.SetContent src='{context?.Src?.Path ?? "<none>"}' dst='{context?.Dst?.Path ?? "<none>"}'");
 			StartRender();
@@ -1079,16 +1072,6 @@ namespace ForkPlus.Plugins.Executable
 			return new StackPanel
 			{
 				Margin = new Thickness(0.0, 2.0, 6.0, 8.0),
-			};
-		}
-
-		private static TextBlock NewTitle()
-		{
-			return new TextBlock
-			{
-				Margin = new Thickness(12.0, 8.0, 12.0, 4.0),
-				FontWeight = FontWeight.SemiBold,
-				TextTrimming = TextTrimming.CharacterEllipsis,
 			};
 		}
 

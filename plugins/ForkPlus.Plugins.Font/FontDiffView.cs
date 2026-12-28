@@ -83,8 +83,6 @@ namespace ForkPlus.Plugins.Font
 		private static readonly IBrush ChipTint = new SolidColorBrush(Color.FromArgb(0x1F, 0x80, 0x80, 0x80));
 
 		/// <summary>当前模式按钮高亮。</summary>
-		private static readonly IBrush ActiveTint = new SolidColorBrush(Color.FromArgb(0x33, 0x4A, 0x90, 0xE2));
-
 		/// <summary>占比条填充色。</summary>
 		private static readonly IBrush BarFill = new SolidColorBrush(Color.FromArgb(0x80, 0x4A, 0x90, 0xE2));
 
@@ -194,16 +192,9 @@ namespace ForkPlus.Plugins.Font
 
 		public FontDiffView()
 		{
-			_srcTitle = NewTitle();
-			_dstTitle = NewTitle();
-			Grid header = new Grid
-			{
-				ColumnDefinitions = new ColumnDefinitions("*,*"),
-			};
-			Grid.SetColumn(_srcTitle, 0);
-			header.Children.Add(_srcTitle);
-			Grid.SetColumn(_dstTitle, 1);
-			header.Children.Add(_dstTitle);
+			_srcTitle = new TextBlock();
+			_dstTitle = new TextBlock();
+			Grid header = PluginSurface.Header(_srcTitle, _dstTitle);
 
 			_status = new TextBlock
 			{
@@ -217,12 +208,7 @@ namespace ForkPlus.Plugins.Font
 			_sampleButton = NewModeButton("Sample", ViewMode.Sample);
 			_metadataButton = NewModeButton("Metadata", ViewMode.Metadata);
 			_codepointsButton = NewModeButton("Codepoints", ViewMode.Codepoints);
-			StackPanel modes = new StackPanel
-			{
-				Orientation = Orientation.Horizontal,
-				Spacing = 6.0,
-				VerticalAlignment = VerticalAlignment.Center,
-			};
+			WrapPanel modes = PluginSurface.Modes(embedded: true);
 			modes.Children.Add(_sampleButton);
 			modes.Children.Add(_metadataButton);
 			modes.Children.Add(_codepointsButton);
@@ -286,7 +272,7 @@ namespace ForkPlus.Plugins.Font
 			_root.Children.Add(contentHost);
 
 			UpdateStaticTexts();
-			PluginSurface.Install(_root, _srcTitle, _dstTitle, _status);
+			PluginSurface.Install(_root, _status);
 			PluginEnvironment.ApplyLocalization(_root);
 		}
 
@@ -308,8 +294,8 @@ namespace ForkPlus.Plugins.Font
 		{
 			_context = context;
 			_host = host;
-			_srcTitle.Foreground = context?.SrcTitleBrush;
-			_dstTitle.Foreground = context?.DstTitleBrush;
+			PluginSurface.SetTitleAccent(_srcTitle, context?.SrcTitleBrush);
+			PluginSurface.SetTitleAccent(_dstTitle, context?.DstTitleBrush);
 			_srcFaceIndex = 0;
 			_dstFaceIndex = 0;
 			_srcModel = null;
@@ -463,15 +449,9 @@ namespace ForkPlus.Plugins.Font
 			_codepointsButton.Content = FontStrings.T("Codepoints");
 			_srcFaceLabel.Text = PluginEnvironment.Translate(RoleKey(_context?.SrcRole ?? DiffSideRole.Old));
 			_dstFaceLabel.Text = PluginEnvironment.Translate(RoleKey(_context?.DstRole ?? DiffSideRole.New));
-			StyleModeButton(_sampleButton, _mode == ViewMode.Sample);
-			StyleModeButton(_metadataButton, _mode == ViewMode.Metadata);
-			StyleModeButton(_codepointsButton, _mode == ViewMode.Codepoints);
-		}
-
-		private static void StyleModeButton(Button button, bool active)
-		{
-			button.FontWeight = active ? FontWeight.SemiBold : FontWeight.Normal;
-			button.Background = active ? ActiveTint : Brushes.Transparent;
+			PluginSurface.SetMode(_sampleButton, _mode == ViewMode.Sample);
+			PluginSurface.SetMode(_metadataButton, _mode == ViewMode.Metadata);
+			PluginSurface.SetMode(_codepointsButton, _mode == ViewMode.Codepoints);
 		}
 
 		// ---- 渲染管线 ----
@@ -1388,16 +1368,6 @@ namespace ForkPlus.Plugins.Font
 		}
 
 		// ---- 通用控件辅助 ----
-
-		private static TextBlock NewTitle()
-		{
-			return new TextBlock
-			{
-				Margin = new Thickness(12.0, 8.0, 12.0, 4.0),
-				FontWeight = FontWeight.SemiBold,
-				TextTrimming = TextTrimming.CharacterEllipsis,
-			};
-		}
 
 		private static Border Chip(Control child, IBrush background)
 		{
