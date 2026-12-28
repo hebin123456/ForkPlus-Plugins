@@ -1422,14 +1422,19 @@ workflow：[.github/workflows/build.yml](.github/workflows/build.yml)
   `docs` / `ci` … 分组为「新增 / 修复 / 文档 / CI…」，去掉冗余前缀并附 Full Changelog 链接。
   因此**提交信息请遵循 `type(scope): 描述` 规范**，发版时版本说明即自动带上；如需人工润色，
   可在 Release 页面直接编辑（自动化生成仅保证「不为空」）。
-- **四平台矩阵**（与 ForkPlus 宿主一致）：
+- **四平台矩阵**：
 
   | 平台 | Runner | RID |
   | --- | --- | --- |
   | windows-x64 | `windows-latest` | `win-x64` |
   | linux-x64 | `ubuntu-latest` | `linux-x64` |
   | linux-arm64 | `ubuntu-22.04-arm` | `linux-arm64` |
-  | macos-arm64 | `macos-latest` | `osx-arm64` |
+  | macos-arm64 | `ubuntu-latest` 交叉编译 | `osx-arm64` |
+
+  默认构建和标签发布均在 Ubuntu 上交叉编译 macOS ARM64 插件，按目标 RID 获取原生库。
+  上传前检查所有插件主程序集、PDFium、FFmpeg 和 miniaudio 的架构。Windows 和 Linux 任务在各自平台运行测试。
+  如需在 macOS ARM64 上运行插件测试，可在 **Actions → build → Run workflow** 勾选 `native_macos`。
+  手动验证仍只上传构建产物。
 
 - **出包**：每个平台构建一遍全部插件，用 `install-plugin-artifacts.sh` 把每个插件装进包内
   `plugins/<AssemblyName>/` 子目录（目录名=程序集名），内含 `plugin.json`、**主 DLL + 私有依赖
