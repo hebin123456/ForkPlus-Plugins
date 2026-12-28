@@ -33,7 +33,8 @@ namespace ForkPlus.Plugins
 				Setters =
 				{
 					new Setter(Border.BorderBrushProperty, new DynamicResourceExtension("BorderBrush")),
-					new Setter(Border.CornerRadiusProperty, new CornerRadius(6))
+					new Setter(Border.CornerRadiusProperty, new CornerRadius(10)),
+					new Setter(Border.ClipToBoundsProperty, true)
 				}
 			});
 			root.Styles.Add(new Style(s => s.OfType<Border>().Class(Divider))
@@ -45,6 +46,19 @@ namespace ForkPlus.Plugins
 				Setters = { new Setter(TextBlock.ForegroundProperty, new DynamicResourceExtension("SecondaryLabelBrush")) }
 			});
 
+			root.Styles.Add(new Style(s => s.OfType<Border>().Class("pluginTitleFrame"))
+			{
+				Setters = { new Setter(Border.BackgroundProperty, new DynamicResourceExtension("PanelBackgroundBrush")) }
+			});
+			root.Styles.Add(new Style(s => s.OfType<Button>().Class("pluginMode"))
+			{
+				Setters =
+				{
+					new Setter(Button.BackgroundProperty, new DynamicResourceExtension("PanelBackgroundBrush")),
+					new Setter(Button.ForegroundProperty, new DynamicResourceExtension("ForegroundBrush")),
+					new Setter(Button.BorderBrushProperty, new DynamicResourceExtension("BorderBrush"))
+				}
+			});
 			root.Styles.Add(new Style(s => s.OfType<Button>().Class("pluginMode").Class("current"))
 			{
 				Setters =
@@ -59,7 +73,7 @@ namespace ForkPlus.Plugins
 				status.Classes.Add(Note);
 				status.Opacity = 1;
 				status.TextWrapping = TextWrapping.Wrap;
-				status.Margin = new Thickness(12, 2, 12, 8);
+				status.Margin = new Thickness(16, 2, 16, 12);
 			}
 		}
 
@@ -69,7 +83,7 @@ namespace ForkPlus.Plugins
 			{
 				ColumnDefinitions = new ColumnDefinitions("*,*"),
 				ColumnSpacing = 12,
-				Margin = new Thickness(12, 8, 12, 4)
+				Margin = new Thickness(14, 12, 14, 8)
 			};
 			var second = Title(right);
 			Grid.SetColumn(second, 1);
@@ -82,16 +96,18 @@ namespace ForkPlus.Plugins
 		{
 			text.Classes.Add("pluginTitle");
 			text.FontWeight = FontWeight.SemiBold;
+			text.FontSize = 13;
 			text.VerticalAlignment = VerticalAlignment.Center;
 			text.TextTrimming = TextTrimming.CharacterEllipsis;
 			text.TextWrapping = TextWrapping.NoWrap;
 			text.Bind(ToolTip.TipProperty, text.GetObservable(TextBlock.TextProperty));
 			return new Border
 			{
-				Padding = new Thickness(8, 0),
+				Classes = { "pluginTitleFrame" },
+				Padding = new Thickness(12, 5),
 				BorderThickness = new Thickness(3, 0, 0, 0),
-				CornerRadius = new CornerRadius(2),
-				MinHeight = 22,
+				CornerRadius = new CornerRadius(7),
+				MinHeight = 36,
 				Child = text
 			};
 		}
@@ -107,7 +123,7 @@ namespace ForkPlus.Plugins
 		{
 			Orientation = Orientation.Horizontal,
 			VerticalAlignment = VerticalAlignment.Center,
-			Margin = embedded ? default : new Thickness(12, 0, 6, 4)
+			Margin = embedded ? default : new Thickness(14, 0, 8, 6)
 		};
 
 		internal static void SetMode(Button button, bool active)
@@ -115,10 +131,31 @@ namespace ForkPlus.Plugins
 			button.Classes.Set("pluginMode", true);
 			button.Classes.Set("current", active);
 			button.FontWeight = active ? FontWeight.SemiBold : FontWeight.Normal;
-			button.MinHeight = 30;
-			button.CornerRadius = new CornerRadius(5);
-			button.Padding = new Thickness(11, 3);
-			button.Margin = new Thickness(0, 0, 6, 4);
+			button.MinHeight = 32;
+			button.FontSize = 13;
+			button.VerticalContentAlignment = VerticalAlignment.Center;
+			button.CornerRadius = new CornerRadius(8);
+			button.Padding = new Thickness(13, 4);
+			button.Margin = new Thickness(0, 0, 6, 5);
+		}
+
+		// Let the host supply its interface typeface. Only paths and literal
+		// values use a monospace family.
+		internal static TextBlock TableCell(string text, bool header, FontFamily mono, IBrush ink, bool wrap)
+		{
+			var cell = new TextBlock
+			{
+				Text = text ?? string.Empty,
+				FontSize = header ? 12 : 13,
+				Margin = new Thickness(11, 8),
+				VerticalAlignment = VerticalAlignment.Center,
+				TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap,
+				FontWeight = header ? FontWeight.SemiBold : FontWeight.Normal
+			};
+			if (mono != null && !header) cell.FontFamily = mono;
+			if (header) cell.Classes.Add(Note);
+			StyleCell(cell, ink);
+			return cell;
 		}
 
 		// Regular cells inherit the foreground, including custom palettes. Only

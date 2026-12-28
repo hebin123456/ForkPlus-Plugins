@@ -56,11 +56,11 @@ namespace ForkPlus.Plugins.Certificate
 		private static readonly IBrush ChipTint = new SolidColorBrush(Color.FromArgb(0x1F, 0x80, 0x80, 0x80));
 
 		/// <summary>行底色：相同（无底色）/ 变了（琥珀）/ 仅左（红）/ 仅右（绿）。</summary>
-		private static readonly IBrush TintChanged = new SolidColorBrush(Color.FromArgb(0x2E, 0xE6, 0x7E, 0x22));
+		private static readonly IBrush TintChanged = new SolidColorBrush(Color.FromArgb(0x1B, 0xE7, 0x9D, 0x25));
 
-		private static readonly IBrush TintLeftOnly = new SolidColorBrush(Color.FromArgb(0x26, 0xC0, 0x39, 0x2B));
+		private static readonly IBrush TintLeftOnly = new SolidColorBrush(Color.FromArgb(0x1D, 0xE2, 0x50, 0x70));
 
-		private static readonly IBrush TintRightOnly = new SolidColorBrush(Color.FromArgb(0x26, 0x2E, 0x9E, 0x5B));
+		private static readonly IBrush TintRightOnly = new SolidColorBrush(Color.FromArgb(0x1D, 0x0C, 0xBA, 0x88));
 
 		/// <summary>有效期时间轴 / 状态色：有效绿、即将过期橙、已过期红。</summary>
 		private static readonly IBrush StatusValid = new SolidColorBrush(Color.FromArgb(0xFF, 0x2E, 0x9E, 0x5B));
@@ -211,7 +211,6 @@ namespace ForkPlus.Plugins.Certificate
 			{
 				Classes = { PluginSurface.Frame },
 				BorderThickness = new Thickness(1.0),
-				CornerRadius = new CornerRadius(6.0),
 				Padding = new Thickness(2.0),
 				HorizontalAlignment = HorizontalAlignment.Left,
 				Margin = new Thickness(12.0, 0.0, 12.0, 6.0),
@@ -871,7 +870,6 @@ namespace ForkPlus.Plugins.Certificate
 				Background = TintBrush(tint),
 				Classes = { PluginSurface.Frame },
 				BorderThickness = new Thickness(1.0),
-				CornerRadius = new CornerRadius(6.0),
 				Padding = new Thickness(8.0),
 				Margin = new Thickness(0.0, 2.0, 0.0, 2.0),
 				Child = content,

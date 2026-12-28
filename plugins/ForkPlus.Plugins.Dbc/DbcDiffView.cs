@@ -74,11 +74,11 @@ namespace ForkPlus.Plugins.Dbc
 
 		private static readonly IBrush Subtle = new SolidColorBrush(Color.FromArgb(0x14, 0x80, 0x80, 0x80));
 
-		private static readonly IBrush TintChanged = new SolidColorBrush(Color.FromArgb(0x2E, 0xE6, 0x7E, 0x22));
+		private static readonly IBrush TintChanged = new SolidColorBrush(Color.FromArgb(0x1B, 0xE7, 0x9D, 0x25));
 
-		private static readonly IBrush TintLeftOnly = new SolidColorBrush(Color.FromArgb(0x26, 0xC0, 0x39, 0x2B));
+		private static readonly IBrush TintLeftOnly = new SolidColorBrush(Color.FromArgb(0x1D, 0xE2, 0x50, 0x70));
 
-		private static readonly IBrush TintRightOnly = new SolidColorBrush(Color.FromArgb(0x26, 0x2E, 0x9E, 0x5B));
+		private static readonly IBrush TintRightOnly = new SolidColorBrush(Color.FromArgb(0x1D, 0x0C, 0xBA, 0x88));
 
 		/// <summary>原文模式行号槽文字色（浅灰，弱于正文，避免抢视线）。</summary>
 		private static readonly IBrush GutterText = new SolidColorBrush(Color.FromArgb(0xFF, 0x9A, 0x9A, 0x9A));
@@ -608,7 +608,7 @@ namespace ForkPlus.Plugins.Dbc
 			string text = roleText + "  ·  " + name;
 			if (side.Size.HasValue)
 			{
-				text = text + "  ·  " + PluginSizeFormat.ReadableFileSize(side.Size.Value);
+				text = text + "  ·  " + PluginSizeFormat.ReadableFileSize(side.Size.Value, addSizeInBytes: false);
 			}
 			return text;
 		}
@@ -786,7 +786,6 @@ namespace ForkPlus.Plugins.Dbc
 			{
 				Classes = { PluginSurface.Frame },
 				BorderThickness = new Thickness(1.0),
-				CornerRadius = new CornerRadius(6.0),
 				Background = Subtle,
 				Padding = new Thickness(2.0),
 				Child = scroll
@@ -839,15 +838,7 @@ namespace ForkPlus.Plugins.Dbc
 
 		private static void AddCell(Grid grid, int column, string text, bool mono, IBrush foreground, bool wrap)
 		{
-			TextBlock block = new TextBlock
-			{
-				Text = text ?? string.Empty,
-				Margin = new Thickness(8.0, 3.0, 8.0, 3.0),
-				TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap,
-				FontFamily = mono ? MonoFont : FontFamily.Default,
-				VerticalAlignment = VerticalAlignment.Top
-			};
-			PluginSurface.StyleCell(block, foreground);
+			var block = PluginSurface.TableCell(text, false, mono ? MonoFont : null, foreground, wrap);
 			Grid.SetColumn(block, column);
 			grid.Children.Add(block);
 		}
@@ -894,7 +885,6 @@ namespace ForkPlus.Plugins.Dbc
 				Margin = new Thickness(0.0, 0.0, 6.0, 0.0),
 				Classes = { PluginSurface.Frame },
 				BorderThickness = new Thickness(1.0),
-				CornerRadius = new CornerRadius(6.0),
 				Background = Subtle,
 				Padding = new Thickness(6.0),
 				Child = new ScrollViewer

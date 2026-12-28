@@ -465,7 +465,7 @@ namespace ForkPlus.Plugins.Frontend
 			string text = roleText + "  ·  " + name;
 			if (side.Size.HasValue)
 			{
-				text = text + "  ·  " + PluginSizeFormat.ReadableFileSize(side.Size.Value);
+				text = text + "  ·  " + PluginSizeFormat.ReadableFileSize(side.Size.Value, addSizeInBytes: false);
 			}
 			return text;
 		}
@@ -662,7 +662,6 @@ namespace ForkPlus.Plugins.Frontend
 				Margin = new Thickness(0.0, 0.0, 6.0, 0.0),
 				Classes = { PluginSurface.Frame },
 				BorderThickness = new Thickness(1.0),
-				CornerRadius = new CornerRadius(6.0),
 				Background = new SolidColorBrush(Color.FromArgb(0x14, 0x80, 0x80, 0x80)),
 				Child = card
 			};

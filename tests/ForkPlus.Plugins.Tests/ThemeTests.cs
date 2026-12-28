@@ -26,7 +26,7 @@ public class ThemeTests
     public void AllViewsLoadAndLiveDiffUsesTheHostPalette()
     {
         // Avalonia uses a single dispatcher. Run all views on the same UI thread.
-        AppBuilder.Configure<Application>().UseSkia()
+        AppBuilder.Configure<Application>().UseSkia().WithInterFont()
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
             .SetupWithoutStarting();
         Application.Current.Styles.Add(new FluentTheme());
@@ -71,12 +71,13 @@ public class ThemeTests
     private static void Palette(Window window, bool dark)
     {
         window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
-        window.Resources["BackgroundBrush"] = new SolidColorBrush(Color.Parse(dark ? "#20252E" : "#F7F9FC"));
+        window.Resources["BackgroundBrush"] = new SolidColorBrush(Color.Parse(dark ? "#192336" : "#FFFFFF"));
         window.Resources["TextBox.Selection.Foreground"] = Brushes.White;
         window.Resources["TextBox.Selection.Background"] = new SolidColorBrush(Color.Parse("#236BD2"));
-        window.Resources["ForegroundBrush"] = dark ? Brushes.Ivory : Brushes.DarkSlateGray;
-        window.Resources["BorderBrush"] = dark ? Brushes.SlateGray : Brushes.Silver;
-        window.Resources["SecondaryLabelBrush"] = dark ? Brushes.LightGray : Brushes.DimGray;
+        window.Resources["PanelBackgroundBrush"] = new SolidColorBrush(Color.Parse(dark ? "#131E31" : "#F2F6FC"));
+        window.Resources["ForegroundBrush"] = new SolidColorBrush(Color.Parse(dark ? "#EAF1FF" : "#182742"));
+        window.Resources["BorderBrush"] = new SolidColorBrush(Color.Parse(dark ? "#344763" : "#D9E4F5"));
+        window.Resources["SecondaryLabelBrush"] = new SolidColorBrush(Color.Parse(dark ? "#ABBDD8" : "#526681"));
     }
 
     private static void CheckBinary(Window window, IDiffView view, bool image)
@@ -182,9 +183,12 @@ public class ThemeTests
             using var frame = window.CaptureRenderedFrame();
             Assert.NotNull(frame);
             Assert.Equal(window.Resources["BackgroundBrush"], root.Background);
+            Assert.True(cell.Margin.Top >= 6);
+            Assert.Equal(cell.Margin.Top, cell.Margin.Bottom);
             var titles = root.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("pluginTitle")).ToArray();
             Assert.Equal(2, titles.Length);
             Assert.Equal(Brushes.IndianRed, ((Border)titles[0].Parent).BorderBrush);
+            Assert.All(titles, title => Assert.Equal(window.Resources["PanelBackgroundBrush"], ((Border)title.Parent).Background));
             Assert.Equal(Brushes.ForestGreen, ((Border)titles[1].Parent).BorderBrush);
             Assert.All(titles, title =>
             {

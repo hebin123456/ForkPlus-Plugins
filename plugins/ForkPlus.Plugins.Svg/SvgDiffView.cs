@@ -53,11 +53,11 @@ namespace ForkPlus.Plugins.Svg
 
 		private static readonly IBrush Subtle = new SolidColorBrush(Color.FromArgb(0x14, 0x80, 0x80, 0x80));
 
-		private static readonly IBrush TintChanged = new SolidColorBrush(Color.FromArgb(0x2E, 0xE6, 0x7E, 0x22));
+		private static readonly IBrush TintChanged = new SolidColorBrush(Color.FromArgb(0x1B, 0xE7, 0x9D, 0x25));
 
-		private static readonly IBrush TintLeftOnly = new SolidColorBrush(Color.FromArgb(0x26, 0xC0, 0x39, 0x2B));
+		private static readonly IBrush TintLeftOnly = new SolidColorBrush(Color.FromArgb(0x1D, 0xE2, 0x50, 0x70));
 
-		private static readonly IBrush TintRightOnly = new SolidColorBrush(Color.FromArgb(0x26, 0x2E, 0x9E, 0x5B));
+		private static readonly IBrush TintRightOnly = new SolidColorBrush(Color.FromArgb(0x1D, 0x0C, 0xBA, 0x88));
 
 		private static readonly FontFamily MonoFont = new FontFamily("Consolas, Menlo, DejaVu Sans Mono, Courier New, monospace");
 
@@ -401,7 +401,7 @@ namespace ForkPlus.Plugins.Svg
 			string text = roleText + "  ·  " + name;
 			if (side.Size.HasValue)
 			{
-				text = text + "  ·  " + PluginSizeFormat.ReadableFileSize(side.Size.Value);
+				text = text + "  ·  " + PluginSizeFormat.ReadableFileSize(side.Size.Value, addSizeInBytes: false);
 			}
 			return text;
 		}
@@ -531,7 +531,6 @@ namespace ForkPlus.Plugins.Svg
 				Margin = new Thickness(0.0, 0.0, 6.0, 0.0),
 				Classes = { PluginSurface.Frame },
 				BorderThickness = new Thickness(1.0),
-				CornerRadius = new CornerRadius(6.0),
 				Background = Subtle,
 				Padding = new Thickness(8.0),
 				Child = new ScrollViewer
@@ -577,7 +576,6 @@ namespace ForkPlus.Plugins.Svg
 			{
 				Classes = { PluginSurface.Frame },
 				BorderThickness = new Thickness(1.0),
-				CornerRadius = new CornerRadius(6.0),
 				Background = Subtle,
 				Padding = new Thickness(2.0),
 				Child = table
@@ -622,16 +620,7 @@ namespace ForkPlus.Plugins.Svg
 
 		private static void AddCell(Grid table, int row, int column, string text, bool header, bool mono, IBrush foreground)
 		{
-			TextBlock block = new TextBlock
-			{
-				Text = text ?? string.Empty,
-				Margin = new Thickness(8.0, 3.0, 8.0, 3.0),
-				TextWrapping = header ? TextWrapping.NoWrap : TextWrapping.Wrap,
-				FontWeight = header ? FontWeight.SemiBold : FontWeight.Normal,
-				FontFamily = mono ? MonoFont : FontFamily.Default,
-				VerticalAlignment = VerticalAlignment.Top
-			};
-			PluginSurface.StyleCell(block, foreground);
+			var block = PluginSurface.TableCell(text, header, mono ? MonoFont : null, foreground, !header);
 			Grid.SetRow(block, row);
 			Grid.SetColumn(block, column);
 			table.Children.Add(block);
