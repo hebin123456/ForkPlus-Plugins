@@ -107,9 +107,8 @@ jobs:
         shell: bash
         run: bash .github/scripts/fetch-third-party.sh ${{ matrix.rid }}
 
-      - name: Test plugin metadata and archive comparisons
-        if: matrix.rid == 'linux-x64'
-        run: dotnet test tests/ForkPlus.Plugins.Tests -c Release --nologo
+      - name: Test plugin views, metadata and archive comparisons
+        run: dotnet test tests/ForkPlus.Plugins.Tests -c Release --nologo -p:PlatformTarget=${{ matrix.platformtarget }}
 
       # 逐个插件工程按 RID 构建（插件工程位于 plugins/<AssemblyName>/，见根 README「插件开发规范」）。
       # -p:PlatformTarget 必须按 RID 传：内置的 Image / Hex 插件工程固定 <PlatformTarget>x64</PlatformTarget>，
