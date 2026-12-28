@@ -120,8 +120,6 @@ namespace ForkPlus.Plugins.Video
 			public double DiffRatio = -2.0;
 		}
 
-		private static readonly IBrush GridLine = Brushes.Gainsboro;
-
 		private static readonly IBrush Subtle = new SolidColorBrush(Color.FromArgb(0x14, 0x80, 0x80, 0x80));
 
 		private static readonly IBrush ChipTint = new SolidColorBrush(Color.FromArgb(0x1F, 0x80, 0x80, 0x80));
@@ -384,7 +382,7 @@ namespace ForkPlus.Plugins.Video
 			};
 			Border contentHost = new Border
 			{
-				BorderBrush = GridLine,
+				Classes = { PluginSurface.Frame },
 				BorderThickness = new Thickness(0.0, 1.0, 0.0, 0.0),
 				Child = scroll
 			};
@@ -408,6 +406,7 @@ namespace ForkPlus.Plugins.Video
 
 			PluginEnvironment.ImageDiffHighlightPixelsChanged += OnHighlightPreferenceChanged;
 			UpdateStaticTexts();
+			PluginSurface.Install(_root, _srcTitle, _dstTitle, _status);
 			PluginEnvironment.ApplyLocalization(_root);
 		}
 
@@ -1531,7 +1530,7 @@ namespace ForkPlus.Plugins.Video
 			Bitmap bitmap = MediaImage.FromImageData(frame?.Image);
 			Border host = new Border
 			{
-				BorderBrush = GridLine,
+				Classes = { PluginSurface.Frame },
 				BorderThickness = new Thickness(1.0),
 				CornerRadius = new CornerRadius(3.0),
 				Child = bitmap != null
@@ -1676,7 +1675,7 @@ namespace ForkPlus.Plugins.Video
 			Border canvas = new Border
 			{
 				Background = Subtle,
-				BorderBrush = GridLine,
+				Classes = { PluginSurface.Frame },
 				BorderThickness = new Thickness(1.0),
 				CornerRadius = new CornerRadius(4.0),
 				Padding = new Thickness(4.0),

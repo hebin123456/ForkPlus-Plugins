@@ -115,8 +115,6 @@ namespace ForkPlus.Plugins.Audio
 			public byte[] SpectrumBgra;
 		}
 
-		private static readonly IBrush GridLine = Brushes.Gainsboro;
-
 		private static readonly IBrush Subtle = new SolidColorBrush(Color.FromArgb(0x14, 0x80, 0x80, 0x80));
 
 		private static readonly IBrush ChipTint = new SolidColorBrush(Color.FromArgb(0x1F, 0x80, 0x80, 0x80));
@@ -332,7 +330,7 @@ namespace ForkPlus.Plugins.Audio
 			};
 			Border contentHost = new Border
 			{
-				BorderBrush = GridLine,
+				Classes = { PluginSurface.Frame },
 				BorderThickness = new Thickness(0.0, 1.0, 0.0, 0.0),
 				Child = scroll
 			};
@@ -353,6 +351,7 @@ namespace ForkPlus.Plugins.Audio
 			_root.Children.Add(contentHost);
 
 			UpdateStaticTexts();
+			PluginSurface.Install(_root, _srcTitle, _dstTitle, _status);
 			PluginEnvironment.ApplyLocalization(_root);
 		}
 

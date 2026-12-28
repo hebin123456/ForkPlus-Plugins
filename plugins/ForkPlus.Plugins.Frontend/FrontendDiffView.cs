@@ -182,6 +182,7 @@ namespace ForkPlus.Plugins.Frontend
 
 			StyleModeButton(_renderButton, _mode == RenderMode);
 			StyleModeButton(_sourceButton, _mode == SourceMode);
+			PluginSurface.Install(_root, _srcTitle, _dstTitle, _status);
 			PluginEnvironment.ApplyLocalization(_root);
 		}
 
@@ -672,7 +673,7 @@ namespace ForkPlus.Plugins.Frontend
 			return new Border
 			{
 				Margin = new Thickness(0.0, 0.0, 6.0, 0.0),
-				BorderBrush = Brushes.Gainsboro,
+				Classes = { PluginSurface.Frame },
 				BorderThickness = new Thickness(1.0),
 				CornerRadius = new CornerRadius(6.0),
 				Background = new SolidColorBrush(Color.FromArgb(0x14, 0x80, 0x80, 0x80)),

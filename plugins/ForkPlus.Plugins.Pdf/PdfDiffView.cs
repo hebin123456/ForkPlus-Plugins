@@ -100,6 +100,7 @@ namespace ForkPlus.Plugins.Pdf
 			Grid.SetRow(scroll, 2);
 			_root.Children.Add(scroll);
 
+			PluginSurface.Install(_root, _srcTitle, _dstTitle, _status);
 			PluginEnvironment.ApplyLocalization(_root);
 		}
 
@@ -358,7 +359,7 @@ namespace ForkPlus.Plugins.Pdf
 				});
 				Border card = new Border
 				{
-					BorderBrush = Brushes.Gainsboro,
+					Classes = { PluginSurface.Frame },
 					BorderThickness = new Thickness(1.0),
 					CornerRadius = new CornerRadius(4.0),
 					Margin = new Thickness(6.0, 0.0, 6.0, 12.0),
@@ -443,7 +444,7 @@ namespace ForkPlus.Plugins.Pdf
 				};
 				Border card = new Border
 				{
-					BorderBrush = Brushes.Gainsboro,
+					Classes = { PluginSurface.Frame },
 					BorderThickness = new Thickness(1.0),
 					CornerRadius = new CornerRadius(4.0),
 					Margin = new Thickness(6.0, 0.0, 6.0, 12.0),

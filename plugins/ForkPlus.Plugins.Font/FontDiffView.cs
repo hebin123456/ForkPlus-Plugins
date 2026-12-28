@@ -77,8 +77,6 @@ namespace ForkPlus.Plugins.Font
 			public MetaState State { get; }
 		}
 
-		private static readonly IBrush GridLine = Brushes.Gainsboro;
-
 		/// <summary>中性色都用带透明度的灰，浅色 / 深色主题下都保持低对比。</summary>
 		private static readonly IBrush Subtle = new SolidColorBrush(Color.FromArgb(0x14, 0x80, 0x80, 0x80));
 
@@ -269,7 +267,7 @@ namespace ForkPlus.Plugins.Font
 			};
 			Border contentHost = new Border
 			{
-				BorderBrush = GridLine,
+				Classes = { PluginSurface.Frame },
 				BorderThickness = new Thickness(0.0, 1.0, 0.0, 0.0),
 				Child = scroll,
 			};
@@ -288,6 +286,7 @@ namespace ForkPlus.Plugins.Font
 			_root.Children.Add(contentHost);
 
 			UpdateStaticTexts();
+			PluginSurface.Install(_root, _srcTitle, _dstTitle, _status);
 			PluginEnvironment.ApplyLocalization(_root);
 		}
 
@@ -1059,7 +1058,7 @@ namespace ForkPlus.Plugins.Font
 			Border bar = new Border
 			{
 				Height = 20.0,
-				BorderBrush = GridLine,
+				Classes = { PluginSurface.Frame },
 				BorderThickness = new Thickness(1.0),
 				CornerRadius = new CornerRadius(4.0),
 				Child = track,

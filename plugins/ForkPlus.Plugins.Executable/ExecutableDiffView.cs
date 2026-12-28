@@ -36,8 +36,6 @@ namespace ForkPlus.Plugins.Executable
 	/// </summary>
 	public sealed class ExecutableDiffView : IDiffView
 	{
-		private static readonly IBrush GridLine = Brushes.Gainsboro;
-
 		/// <summary>中性色都用带透明度的灰，浅色 / 深色主题下都保持低对比。</summary>
 		private static readonly IBrush Subtle = new SolidColorBrush(Color.FromArgb(0x14, 0x80, 0x80, 0x80));
 
@@ -200,6 +198,7 @@ namespace ForkPlus.Plugins.Executable
 			Grid.SetRow(columns, 3);
 			_root.Children.Add(columns);
 
+			PluginSurface.Install(_root, _srcTitle, _dstTitle, _status);
 			PluginEnvironment.ApplyLocalization(_root);
 			UpdateStaticTexts();
 			UpdateModeButtons();
@@ -1069,7 +1068,7 @@ namespace ForkPlus.Plugins.Executable
 			};
 			return new Border
 			{
-				BorderBrush = GridLine,
+				Classes = { PluginSurface.Frame },
 				BorderThickness = separator,
 				Child = scroll,
 			};

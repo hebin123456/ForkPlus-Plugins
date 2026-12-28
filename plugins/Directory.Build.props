@@ -3,6 +3,7 @@
   <Import Project="$(MSBuildThisFileDirectory)../Directory.Build.props" />
 
   <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)PluginSurface.cs" Link="PluginSurface.cs" />
     <!-- 所有插件统一引用 SDK 契约源码（sdk/ForkPlus.Plugins.Abstractions）。
          Private=false：仅作编译期引用，不把契约 DLL 拷进插件产物——运行期由宿主提供
          同一程序集；plugins/ 里出现重复程序集会造成加载器类型身份漂移（宿主与插件

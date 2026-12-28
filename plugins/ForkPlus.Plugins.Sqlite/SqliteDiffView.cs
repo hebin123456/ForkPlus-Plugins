@@ -59,8 +59,6 @@ namespace ForkPlus.Plugins.Sqlite
 		/// <summary>数据表渲染上限：超大库截断并在表下注明。</summary>
 		private const int MaxDataRows = 3000;
 
-		private static readonly IBrush GridLine = Brushes.Gainsboro;
-
 		private static readonly IBrush Subtle = new SolidColorBrush(Color.FromArgb(0x14, 0x80, 0x80, 0x80));
 
 		private static readonly IBrush TintChanged = new SolidColorBrush(Color.FromArgb(0x2E, 0xE6, 0x7E, 0x22));
@@ -68,12 +66,6 @@ namespace ForkPlus.Plugins.Sqlite
 		private static readonly IBrush TintLeftOnly = new SolidColorBrush(Color.FromArgb(0x26, 0xC0, 0x39, 0x2B));
 
 		private static readonly IBrush TintRightOnly = new SolidColorBrush(Color.FromArgb(0x26, 0x2E, 0x9E, 0x5B));
-
-		private static readonly IBrush StateChanged = new SolidColorBrush(Color.FromArgb(0xFF, 0xB0, 0x5A, 0x00));
-
-		private static readonly IBrush StateLeft = new SolidColorBrush(Color.FromArgb(0xFF, 0xC0, 0x39, 0x2B));
-
-		private static readonly IBrush StateRight = new SolidColorBrush(Color.FromArgb(0xFF, 0x2E, 0x9E, 0x5B));
 
 		private static readonly FontFamily MonoFont = new FontFamily("Consolas, Menlo, DejaVu Sans Mono, Courier New, monospace");
 
@@ -181,6 +173,7 @@ namespace ForkPlus.Plugins.Sqlite
 
 			StyleModeButton(_schemaButton, _mode == SchemaMode);
 			StyleModeButton(_dataButton, _mode == DataMode);
+			PluginSurface.Install(_root, _srcTitle, _dstTitle, _status);
 			PluginEnvironment.ApplyLocalization(_root);
 		}
 
@@ -633,9 +626,9 @@ namespace ForkPlus.Plugins.Sqlite
 				TextWrapping = header ? TextWrapping.NoWrap : TextWrapping.Wrap,
 				FontWeight = header ? FontWeight.SemiBold : FontWeight.Normal,
 				FontFamily = mono ? MonoFont : FontFamily.Default,
-				Foreground = foreground ?? Brushes.Black,
 				VerticalAlignment = VerticalAlignment.Top
 			};
+			PluginSurface.StyleCell(block, foreground);
 			Grid.SetRow(block, row);
 			Grid.SetColumn(block, column);
 			table.Children.Add(block);
@@ -663,11 +656,11 @@ namespace ForkPlus.Plugins.Sqlite
 			switch (state)
 			{
 			case SqliteState.Changed:
-				return StateChanged;
+				return PluginSurface.Modified;
 			case SqliteState.LeftOnly:
-				return StateLeft;
+				return PluginSurface.Removed;
 			case SqliteState.RightOnly:
-				return StateRight;
+				return PluginSurface.Added;
 			default:
 				return Brushes.Gray;
 			}
@@ -699,7 +692,7 @@ namespace ForkPlus.Plugins.Sqlite
 		{
 			return new Border
 			{
-				BorderBrush = GridLine,
+				Classes = { PluginSurface.Frame },
 				BorderThickness = new Thickness(1.0),
 				CornerRadius = new CornerRadius(6.0),
 				Background = Subtle,

@@ -58,8 +58,6 @@ namespace ForkPlus.Plugins.MlModel
 		/// <summary>单元格里单值最大展示长度，超出截断（不影响 diff 比较）。</summary>
 		private const int MaxValueChars = 300;
 
-		private static readonly IBrush GridLine = Brushes.Gainsboro;
-
 		private static readonly IBrush Subtle = new SolidColorBrush(Color.FromArgb(0x14, 0x80, 0x80, 0x80));
 
 		private static readonly IBrush TintChanged = new SolidColorBrush(Color.FromArgb(0x2E, 0xE6, 0x7E, 0x22));
@@ -67,12 +65,6 @@ namespace ForkPlus.Plugins.MlModel
 		private static readonly IBrush TintLeftOnly = new SolidColorBrush(Color.FromArgb(0x26, 0xC0, 0x39, 0x2B));
 
 		private static readonly IBrush TintRightOnly = new SolidColorBrush(Color.FromArgb(0x26, 0x2E, 0x9E, 0x5B));
-
-		private static readonly IBrush StateChanged = new SolidColorBrush(Color.FromArgb(0xFF, 0xB0, 0x5A, 0x00));
-
-		private static readonly IBrush StateLeft = new SolidColorBrush(Color.FromArgb(0xFF, 0xC0, 0x39, 0x2B));
-
-		private static readonly IBrush StateRight = new SolidColorBrush(Color.FromArgb(0xFF, 0x2E, 0x9E, 0x5B));
 
 		private static readonly FontFamily MonoFont = new FontFamily("Consolas, Menlo, DejaVu Sans Mono, Courier New, monospace");
 
@@ -180,6 +172,7 @@ namespace ForkPlus.Plugins.MlModel
 
 			StyleModeButton(_metaButton, _mode == MetaMode);
 			StyleModeButton(_tensorsButton, _mode == TensorsMode);
+			PluginSurface.Install(_root, _srcTitle, _dstTitle, _status);
 			PluginEnvironment.ApplyLocalization(_root);
 		}
 
@@ -602,7 +595,7 @@ namespace ForkPlus.Plugins.MlModel
 			};
 			Border card = new Border
 			{
-				BorderBrush = GridLine,
+				Classes = { PluginSurface.Frame },
 				BorderThickness = new Thickness(1.0),
 				CornerRadius = new CornerRadius(6.0),
 				Background = Subtle,
@@ -657,9 +650,9 @@ namespace ForkPlus.Plugins.MlModel
 				TextWrapping = header ? TextWrapping.NoWrap : TextWrapping.Wrap,
 				FontWeight = header ? FontWeight.SemiBold : FontWeight.Normal,
 				FontFamily = mono ? MonoFont : FontFamily.Default,
-				Foreground = foreground ?? Brushes.Black,
 				VerticalAlignment = VerticalAlignment.Top
 			};
+			PluginSurface.StyleCell(block, foreground);
 			Grid.SetRow(block, row);
 			Grid.SetColumn(block, column);
 			table.Children.Add(block);
@@ -687,11 +680,11 @@ namespace ForkPlus.Plugins.MlModel
 			switch (state)
 			{
 			case MlDiffState.Changed:
-				return StateChanged;
+				return PluginSurface.Modified;
 			case MlDiffState.LeftOnly:
-				return StateLeft;
+				return PluginSurface.Removed;
 			case MlDiffState.RightOnly:
-				return StateRight;
+				return PluginSurface.Added;
 			default:
 				return Brushes.Gray;
 			}

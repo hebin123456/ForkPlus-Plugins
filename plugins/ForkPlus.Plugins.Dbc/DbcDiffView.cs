@@ -72,8 +72,6 @@ namespace ForkPlus.Plugins.Dbc
 		/// <summary>状态列固定像素宽：各行独立 Grid 靠相同列定义对齐，Auto 列会逐行漂移。</summary>
 		private const string TableColumns = "2*,2*,2*,96";
 
-		private static readonly IBrush GridLine = Brushes.Gainsboro;
-
 		private static readonly IBrush Subtle = new SolidColorBrush(Color.FromArgb(0x14, 0x80, 0x80, 0x80));
 
 		private static readonly IBrush TintChanged = new SolidColorBrush(Color.FromArgb(0x2E, 0xE6, 0x7E, 0x22));
@@ -81,12 +79,6 @@ namespace ForkPlus.Plugins.Dbc
 		private static readonly IBrush TintLeftOnly = new SolidColorBrush(Color.FromArgb(0x26, 0xC0, 0x39, 0x2B));
 
 		private static readonly IBrush TintRightOnly = new SolidColorBrush(Color.FromArgb(0x26, 0x2E, 0x9E, 0x5B));
-
-		private static readonly IBrush StateChanged = new SolidColorBrush(Color.FromArgb(0xFF, 0xB0, 0x5A, 0x00));
-
-		private static readonly IBrush StateLeft = new SolidColorBrush(Color.FromArgb(0xFF, 0xC0, 0x39, 0x2B));
-
-		private static readonly IBrush StateRight = new SolidColorBrush(Color.FromArgb(0xFF, 0x2E, 0x9E, 0x5B));
 
 		/// <summary>原文模式行号槽文字色（浅灰，弱于正文，避免抢视线）。</summary>
 		private static readonly IBrush GutterText = new SolidColorBrush(Color.FromArgb(0xFF, 0x9A, 0x9A, 0x9A));
@@ -213,6 +205,7 @@ namespace ForkPlus.Plugins.Dbc
 			StyleModeButton(_keysButton, _mode == KeysMode);
 			StyleModeButton(_rawButton, _mode == RawMode);
 			StyleModeButton(_onlyDiffsButton, _onlyDiffs);
+			PluginSurface.Install(_root, _srcTitle, _dstTitle, _status);
 			PluginEnvironment.ApplyLocalization(_root);
 		}
 
@@ -766,8 +759,7 @@ namespace ForkPlus.Plugins.Dbc
 					Text = line.Text,
 					FontFamily = MonoFont,
 					FontSize = 12.0,
-					TextWrapping = TextWrapping.NoWrap,
-					Foreground = Brushes.Black
+					TextWrapping = TextWrapping.NoWrap
 				};
 				Grid.SetColumn(number, 0);
 				Grid.SetColumn(text, 1);
@@ -805,7 +797,7 @@ namespace ForkPlus.Plugins.Dbc
 			};
 			Border card = new Border
 			{
-				BorderBrush = GridLine,
+				Classes = { PluginSurface.Frame },
 				BorderThickness = new Thickness(1.0),
 				CornerRadius = new CornerRadius(6.0),
 				Background = Subtle,
@@ -866,9 +858,9 @@ namespace ForkPlus.Plugins.Dbc
 				Margin = new Thickness(8.0, 3.0, 8.0, 3.0),
 				TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap,
 				FontFamily = mono ? MonoFont : FontFamily.Default,
-				Foreground = foreground ?? Brushes.Black,
 				VerticalAlignment = VerticalAlignment.Top
 			};
+			PluginSurface.StyleCell(block, foreground);
 			Grid.SetColumn(block, column);
 			grid.Children.Add(block);
 		}
@@ -913,7 +905,7 @@ namespace ForkPlus.Plugins.Dbc
 			return new Border
 			{
 				Margin = new Thickness(0.0, 0.0, 6.0, 0.0),
-				BorderBrush = GridLine,
+				Classes = { PluginSurface.Frame },
 				BorderThickness = new Thickness(1.0),
 				CornerRadius = new CornerRadius(6.0),
 				Background = Subtle,
@@ -947,11 +939,11 @@ namespace ForkPlus.Plugins.Dbc
 			switch (state)
 			{
 			case DiffState.Changed:
-				return StateChanged;
+				return PluginSurface.Modified;
 			case DiffState.LeftOnly:
-				return StateLeft;
+				return PluginSurface.Removed;
 			case DiffState.RightOnly:
-				return StateRight;
+				return PluginSurface.Added;
 			default:
 				return Brushes.Gray;
 			}

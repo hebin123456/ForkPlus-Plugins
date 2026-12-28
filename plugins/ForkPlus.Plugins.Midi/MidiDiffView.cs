@@ -68,8 +68,6 @@ namespace ForkPlus.Plugins.Midi
 
 		private const int RulerTicks = 10;
 
-		private static readonly IBrush GridLine = Brushes.Gainsboro;
-
 		private static readonly IBrush Subtle = new SolidColorBrush(Color.FromArgb(0x14, 0x80, 0x80, 0x80));
 
 		private static readonly IBrush TintChanged = new SolidColorBrush(Color.FromArgb(0x2E, 0xE6, 0x7E, 0x22));
@@ -85,12 +83,6 @@ namespace ForkPlus.Plugins.Midi
 		private static readonly IBrush BarLeftOnly = new SolidColorBrush(Color.FromArgb(0xCC, 0xC0, 0x39, 0x2B));
 
 		private static readonly IBrush BarRightOnly = new SolidColorBrush(Color.FromArgb(0xCC, 0x2E, 0x9E, 0x5B));
-
-		private static readonly IBrush StateChanged = new SolidColorBrush(Color.FromArgb(0xFF, 0xB0, 0x5A, 0x00));
-
-		private static readonly IBrush StateLeft = new SolidColorBrush(Color.FromArgb(0xFF, 0xC0, 0x39, 0x2B));
-
-		private static readonly IBrush StateRight = new SolidColorBrush(Color.FromArgb(0xFF, 0x2E, 0x9E, 0x5B));
 
 		private static readonly FontFamily MonoFont = new FontFamily("Consolas, Menlo, DejaVu Sans Mono, Courier New, monospace");
 
@@ -194,6 +186,7 @@ namespace ForkPlus.Plugins.Midi
 
 			StyleModeButton(_notesButton, _mode == NotesMode);
 			StyleModeButton(_pianoRollButton, _mode == PianoRollMode);
+			PluginSurface.Install(_root, _srcTitle, _dstTitle, _status);
 			PluginEnvironment.ApplyLocalization(_root);
 		}
 
@@ -569,7 +562,7 @@ namespace ForkPlus.Plugins.Midi
 			};
 			Border card = new Border
 			{
-				BorderBrush = GridLine,
+				Classes = { PluginSurface.Frame },
 				BorderThickness = new Thickness(1.0),
 				CornerRadius = new CornerRadius(6.0),
 				Background = Subtle,
@@ -632,9 +625,9 @@ namespace ForkPlus.Plugins.Midi
 				TextWrapping = header ? TextWrapping.NoWrap : TextWrapping.Wrap,
 				FontWeight = header ? FontWeight.SemiBold : FontWeight.Normal,
 				FontFamily = mono ? MonoFont : FontFamily.Default,
-				Foreground = foreground ?? Brushes.Black,
 				VerticalAlignment = VerticalAlignment.Top
 			};
+			PluginSurface.StyleCell(block, foreground);
 			Grid.SetRow(block, row);
 			Grid.SetColumn(block, column);
 			table.Children.Add(block);
@@ -754,7 +747,7 @@ namespace ForkPlus.Plugins.Midi
 				{
 					Width = 1.0,
 					Height = 6.0,
-					Background = GridLine
+					Classes = { PluginSurface.Divider }
 				};
 				Canvas.SetLeft(tick, Math.Min(x, TimelineWidth - 1.0));
 				Canvas.SetTop(tick, 14.0);
@@ -764,7 +757,7 @@ namespace ForkPlus.Plugins.Midi
 				{
 					Text = MidiText.FormatClock(totalMs * ratio),
 					FontSize = 10.0,
-					Foreground = Brushes.Gray,
+					Classes = { PluginSurface.Note },
 					FontFamily = MonoFont
 				};
 				Canvas.SetLeft(label, Math.Min(x + 2.0, TimelineWidth - 40.0));
@@ -866,11 +859,11 @@ namespace ForkPlus.Plugins.Midi
 			switch (state)
 			{
 			case NoteState.Changed:
-				return StateChanged;
+				return PluginSurface.Modified;
 			case NoteState.LeftOnly:
-				return StateLeft;
+				return PluginSurface.Removed;
 			case NoteState.RightOnly:
-				return StateRight;
+				return PluginSurface.Added;
 			default:
 				return Brushes.Gray;
 			}
@@ -880,7 +873,7 @@ namespace ForkPlus.Plugins.Midi
 		{
 			if (item.Left != null && item.Right != null && Math.Abs(item.Left.StartMs - item.Right.StartMs) > 0.5)
 			{
-				return StateChanged;
+				return PluginSurface.Modified;
 			}
 			return Brushes.Gray;
 		}

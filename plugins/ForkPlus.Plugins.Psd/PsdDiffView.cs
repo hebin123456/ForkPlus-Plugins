@@ -69,8 +69,6 @@ namespace ForkPlus.Plugins.Psd
 		/// <summary>缩略图显示上限：整图缩略图通常 ≤ 1024，超出按此约束显示。</summary>
 		private const double MaxPreviewSize = 640.0;
 
-		private static readonly IBrush GridLine = Brushes.Gainsboro;
-
 		private static readonly IBrush Subtle = new SolidColorBrush(Color.FromArgb(0x14, 0x80, 0x80, 0x80));
 
 		private static readonly IBrush TintChanged = new SolidColorBrush(Color.FromArgb(0x2E, 0xE6, 0x7E, 0x22));
@@ -78,12 +76,6 @@ namespace ForkPlus.Plugins.Psd
 		private static readonly IBrush TintLeftOnly = new SolidColorBrush(Color.FromArgb(0x26, 0xC0, 0x39, 0x2B));
 
 		private static readonly IBrush TintRightOnly = new SolidColorBrush(Color.FromArgb(0x26, 0x2E, 0x9E, 0x5B));
-
-		private static readonly IBrush StateChanged = new SolidColorBrush(Color.FromArgb(0xFF, 0xB0, 0x5A, 0x00));
-
-		private static readonly IBrush StateLeft = new SolidColorBrush(Color.FromArgb(0xFF, 0xC0, 0x39, 0x2B));
-
-		private static readonly IBrush StateRight = new SolidColorBrush(Color.FromArgb(0xFF, 0x2E, 0x9E, 0x5B));
 
 		private static readonly FontFamily MonoFont = new FontFamily("Consolas, Menlo, DejaVu Sans Mono, Courier New, monospace");
 
@@ -205,6 +197,7 @@ namespace ForkPlus.Plugins.Psd
 			StyleModeButton(_previewButton, _mode == PreviewMode);
 			StyleModeButton(_layersButton, _mode == LayersMode);
 			StyleModeButton(_headerButton, _mode == HeaderMode);
+			PluginSurface.Install(_root, _srcTitle, _dstTitle, _status);
 			PluginEnvironment.ApplyLocalization(_root);
 		}
 
@@ -670,14 +663,14 @@ namespace ForkPlus.Plugins.Psd
 					Text = document.ThumbnailSizeText,
 					FontSize = 11.0,
 					FontFamily = MonoFont,
-					Foreground = Brushes.Gray,
+					Classes = { PluginSurface.Note },
 					Opacity = 0.8
 				};
 				panel.Children.Add(size);
 			}
 			return new Border
 			{
-				BorderBrush = GridLine,
+				Classes = { PluginSurface.Frame },
 				BorderThickness = new Thickness(1.0),
 				CornerRadius = new CornerRadius(6.0),
 				Background = Subtle,
@@ -744,7 +737,7 @@ namespace ForkPlus.Plugins.Psd
 			};
 			Border card = new Border
 			{
-				BorderBrush = GridLine,
+				Classes = { PluginSurface.Frame },
 				BorderThickness = new Thickness(1.0),
 				CornerRadius = new CornerRadius(6.0),
 				Background = Subtle,
@@ -824,7 +817,7 @@ namespace ForkPlus.Plugins.Psd
 			};
 			Border card = new Border
 			{
-				BorderBrush = GridLine,
+				Classes = { PluginSurface.Frame },
 				BorderThickness = new Thickness(1.0),
 				CornerRadius = new CornerRadius(6.0),
 				Background = Subtle,
@@ -882,9 +875,9 @@ namespace ForkPlus.Plugins.Psd
 				TextWrapping = header ? TextWrapping.NoWrap : TextWrapping.Wrap,
 				FontWeight = header ? FontWeight.SemiBold : FontWeight.Normal,
 				FontFamily = mono ? MonoFont : FontFamily.Default,
-				Foreground = foreground ?? Brushes.Black,
 				VerticalAlignment = VerticalAlignment.Top
 			};
+			PluginSurface.StyleCell(block, foreground);
 			Grid.SetRow(block, row);
 			Grid.SetColumn(block, column);
 			table.Children.Add(block);
@@ -910,11 +903,11 @@ namespace ForkPlus.Plugins.Psd
 			switch (state)
 			{
 			case PsdState.Changed:
-				return StateChanged;
+				return PluginSurface.Modified;
 			case PsdState.LeftOnly:
-				return StateLeft;
+				return PluginSurface.Removed;
 			case PsdState.RightOnly:
-				return StateRight;
+				return PluginSurface.Added;
 			default:
 				return Brushes.Gray;
 			}

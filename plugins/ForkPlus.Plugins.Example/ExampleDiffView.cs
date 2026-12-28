@@ -57,6 +57,7 @@ namespace ForkPlus.Plugins.Example
 			_root.Children.Add(dstPanel);
 
 			// 构造期先应用一次语言，之后宿主切语言会再调 ApplyLocalization。
+			PluginSurface.Install(_root);
 			PluginEnvironment.ApplyLocalization(_root);
 		}
 
@@ -174,7 +175,7 @@ namespace ForkPlus.Plugins.Example
 				Margin = new Thickness(8.0),
 				Padding = new Thickness(4.0),
 				BorderThickness = new Thickness(1.0),
-				BorderBrush = Brushes.Gainsboro,
+				Classes = { PluginSurface.Frame },
 				CornerRadius = new CornerRadius(6.0),
 				Child = new ScrollViewer { Content = text },
 			};

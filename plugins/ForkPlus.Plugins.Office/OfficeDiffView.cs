@@ -158,6 +158,7 @@ namespace ForkPlus.Plugins.Office
 			Grid.SetRow(columns, 3);
 			_root.Children.Add(columns);
 
+			PluginSurface.Install(_root, _srcTitle, _dstTitle, _status);
 			PluginEnvironment.ApplyLocalization(_root);
 		}
 
