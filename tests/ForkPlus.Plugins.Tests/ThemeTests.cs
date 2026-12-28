@@ -124,22 +124,22 @@ public class ThemeTests
         var modes = root.GetVisualDescendants().OfType<RadioButton>().Where(b => b.Classes.Contains("binaryMode")).ToArray();
         Assert.Equal(image ? 4 : 2, modes.Length);
         foreach (var button in modes) CheckBounds(button);
-        Assert.Single(modes.Where(b => b.IsChecked == true));
+        Assert.Single(modes, b => b.IsChecked == true);
         if (image)
         {
             view.SetMode("swipe");
-            Assert.Equal("SwipeRadioButton", Assert.Single(modes.Where(b => b.IsChecked == true)).Name);
+            Assert.Equal("SwipeRadioButton", Assert.Single(modes, b => b.IsChecked == true).Name);
             view.SetMode("onion");
-            Assert.Equal("OnionSkinRadioButton", Assert.Single(modes.Where(b => b.IsChecked == true)).Name);
+            Assert.Equal("OnionSkinRadioButton", Assert.Single(modes, b => b.IsChecked == true).Name);
         }
         view.SetMode("hex");
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal("HexRadioButton", Assert.Single(modes.Where(b => b.IsChecked == true)).Name);
+        Assert.Equal("HexRadioButton", Assert.Single(modes, b => b.IsChecked == true).Name);
         var options = root.GetVisualDescendants().OfType<CheckBox>().Where(b => b.IsEffectivelyVisible).ToList();
         Assert.Equal(3, options.Count);
         foreach (var option in options) CheckBounds(option);
         view.SetMode("side");
-        Assert.Equal("SideBySideRadioButton", Assert.Single(modes.Where(b => b.IsChecked == true)).Name);
+        Assert.Equal("SideBySideRadioButton", Assert.Single(modes, b => b.IsChecked == true).Name);
         window.Width = 800;
         window.Height = 430;
         Palette(window, false);
@@ -191,7 +191,7 @@ public class ThemeTests
                 Assert.Equal(title.Text, ToolTip.GetTip(title));
                 Assert.Equal(window.Resources["ForegroundBrush"], title.Foreground);
             });
-            var active = Assert.Single(root.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("current")));
+            var active = Assert.Single(root.GetVisualDescendants().OfType<Button>(), b => b.Classes.Contains("current"));
             Assert.Equal(window.Resources["TextBox.Selection.Background"], active.Background);
             Assert.Equal(window.Resources["ForegroundBrush"], cell.Foreground);
             Assert.Equal(window.Resources["BorderBrush"], border.BorderBrush);
@@ -210,7 +210,7 @@ public class ThemeTests
         Dispatcher.UIThread.RunJobs();
         var buttons = root.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("pluginMode")).ToArray();
         Assert.True(buttons.Length >= 2);
-        Assert.Single(buttons.Where(b => b.Classes.Contains("current")));
+        Assert.Single(buttons, b => b.Classes.Contains("current"));
         var modes = Assert.IsType<WrapPanel>(buttons[0].Parent);
         Assert.Equal(Orientation.Horizontal, modes.Orientation);
         Assert.All(modes.Children.Where(x => x.IsVisible), child => Assert.True(child.Bounds.Right <= modes.Bounds.Width + 1));

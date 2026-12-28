@@ -28,8 +28,8 @@ public class MetadataTests
         using var manifest = JsonDocument.Parse(File.ReadAllBytes(path));
         var root = manifest.RootElement;
         var assembly = Assembly.Load(root.GetProperty("assembly").GetString());
-        var pluginType = Assert.Single(assembly.GetExportedTypes().Where(t =>
-            !t.IsAbstract && typeof(IDiffViewPlugin).IsAssignableFrom(t)));
+        var pluginType = Assert.Single(assembly.GetExportedTypes(), t =>
+            !t.IsAbstract && typeof(IDiffViewPlugin).IsAssignableFrom(t));
         var plugin = (IDiffViewPlugin)Activator.CreateInstance(pluginType);
         Assert.Equal(root.GetProperty("id").GetString(), plugin.Id);
         string version = root.GetProperty("version").GetString();
